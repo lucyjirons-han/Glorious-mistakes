@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { summarise } from '@/lib/constants';
-import { getExampleMistakes } from '@/lib/examples';
+import { getPublicMistake } from '@/lib/mistakes-server';
 import { pageMetadata } from '@/lib/site';
 import { MistakeView } from './MistakeView';
 
@@ -10,14 +10,15 @@ interface MistakePageProps {
 
 export async function generateMetadata({ params }: MistakePageProps): Promise<Metadata> {
   const { id } = await params;
-  const mistake = (await getExampleMistakes()).find((m) => m.id === decodeURIComponent(id));
+  const mistake = await getPublicMistake(decodeURIComponent(id));
 
-  // Only the examples are looked up on the server; other entries load in the browser.
-  // MistakeView updates the title and description once the entry has loaded.
+  // Not public (or not there). It may be a private entry its owner is opening, which loads in
+  // their browser, so the page still renders, but search engines are told to leave it out.
   if (!mistake) {
     return {
       title: 'A glorious mistake',
       description: 'A stuff-up, the lesson it taught, and a few people saying “been there”.',
+      robots: { index: false, follow: true },
     };
   }
 
@@ -25,18 +26,18 @@ export async function generateMetadata({ params }: MistakePageProps): Promise<Me
     title: mistake.title,
     description: summarise(mistake.whatHappened),
     path: `/mistakes/${encodeURIComponent(mistake.id)}`,
-    openGraph: { type: 'article' },
+    openGraph: { type: 'article', publishedTime: mistake.createdAt },
   });
 }
 
-/** Example entries are pre-rendered; entries people log render on request. */
-export async function generateStaticParams() {
-  return (await getExampleMistakes()).map((m) => ({ id: m.id }));
-}
-
+/**
+ * Public entries are loaded on the server so they arrive in the page's HTML. Rendered on every
+ * request, so an entry that's made private or deleted disappears straight away.
+ */
 export default async function MistakePage({ params }: MistakePageProps) {
   const { id } = await params;
   const decoded = decodeURIComponent(id);
+  const initial = await getPublicMistake(decoded);
   // Keyed so moving between entries starts each page fresh (copy status, confirm step…).
-  return <MistakeView key={decoded} id={decoded} />;
+  return <MistakeView key={decoded} id={decoded} initial={initial} />;
 }

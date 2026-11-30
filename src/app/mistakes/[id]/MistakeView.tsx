@@ -36,8 +36,9 @@ const SITE = 'Glorious Mistakes';
 let focusHeadlineOnLoad = false;
 
 /**
- * Entries people log live on their device, so the server can only give them a generic title.
- * This sets the real one, and puts it back if Next applies the server metadata afterwards.
+ * Private entries only load in their owner's browser, so the server can only give them a
+ * generic title. This sets the real one, and puts it back if Next applies the server metadata
+ * afterwards.
  */
 function usePageMeta(title: string | null, description?: string) {
   useLayoutEffect(() => {
@@ -58,11 +59,18 @@ function usePageMeta(title: string | null, description?: string) {
   }, [title, description]);
 }
 
-export function MistakeView({ id }: { id: string }) {
+interface MistakeViewProps {
+  id: string;
+  /** The entry as the server loaded it, when it's public. The browser's own copy wins once loaded. */
+  initial: Mistake | null;
+}
+
+export function MistakeView({ id, initial }: MistakeViewProps) {
   const { ready, getMistake, publicFeed } = useMistakes();
   const router = useRouter();
   const deleting = useRef(false);
-  const found = getMistake(id);
+  // The server's copy also covers public entries older than the ones the feed loads.
+  const found = getMistake(id) ?? initial ?? undefined;
   // Private entries live only on their author's device, but never show one that isn't yours.
   const mistake = found && (found.mine || found.visibility === 'public') ? found : undefined;
 
@@ -71,8 +79,8 @@ export function MistakeView({ id }: { id: string }) {
     mistake ? summarise(mistake.whatHappened) : undefined,
   );
 
-  // The example entries are known on the server, so they render straight away and arrive in the
-  // page's HTML. Only the visitor's own entries have to wait for their device storage to load.
+  // Public entries are loaded on the server, so they render straight away and arrive in the
+  // page's HTML. Only the visitor's own private entries have to wait for the store to load.
   if (deleting.current || (!ready && !mistake)) {
     return (
       <div className="container page page--narrow" aria-busy="true">

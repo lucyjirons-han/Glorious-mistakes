@@ -1,15 +1,21 @@
 import type { MetadataRoute } from 'next';
 import { getArticles } from '@/lib/learn';
 import { getExampleMistakes } from '@/lib/examples';
+import { getSitemapLinks } from '@/lib/mistakes-server';
+import { profileHref } from '@/lib/profiles';
 import { STYLE_IDS, styleHref } from '@/lib/quiz';
 import { SITE_URL } from '@/lib/site';
 
+/** Rebuilt at most this often, so newly shared entries and profiles are listed within the hour. */
+export const revalidate = 3600;
+
 /**
- * The sitemap at /sitemap.xml. Learn articles are added automatically.
- * /mine and /log are left out on purpose: they're personal pages marked noindex.
+ * The sitemap at /sitemap.xml. Learn articles, publicly shared entries and public profiles are
+ * added automatically. /mine and /log are left out on purpose: they're personal pages marked
+ * noindex.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [articles, examples] = await Promise.all([getArticles(), getExampleMistakes()]);
+  const [articles, examples, shared] = await Promise.all([getArticles(), getExampleMistakes(), getSitemapLinks()]);
 
   const pages: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: 'weekly', priority: 1 },
@@ -39,5 +45,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.3,
   }));
 
-  return [...pages, ...articlePages, ...mistakePages];
+  const sharedPages: MetadataRoute.Sitemap = shared.entries.map((m) => ({
+    url: `${SITE_URL}/mistakes/${encodeURIComponent(m.id)}`,
+    lastModified: m.createdAt,
+    changeFrequency: 'yearly',
+    priority: 0.4,
+  }));
+
+  const profilePages: MetadataRoute.Sitemap = shared.profiles.map((p) => ({
+    url: `${SITE_URL}${profileHref(p.username)}`,
+    changeFrequency: 'weekly',
+    priority: 0.3,
+  }));
+
+  return [...pages, ...articlePages, ...mistakePages, ...sharedPages, ...profilePages];
 }

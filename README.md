@@ -72,6 +72,11 @@ Every page builds its title, description, canonical link and Open Graph / Twitte
 `pageMetadata()` in [`src/lib/site.ts`](src/lib/site.ts), which is also where the live address
 (`SITE_URL`) lives. The default share image is drawn in code by `src/lib/share-image.tsx`.
 
+Public entries (examples and shared ones) are loaded on the server by `getPublicMistake()` in
+[`src/lib/mistakes-server.ts`](src/lib/mistakes-server.ts), so search engines can read them.
+Private or missing entries get a `noindex` tag instead, since an owner's private entry still
+loads in their browser. The sitemap lists shared entries and public profiles, refreshed hourly.
+
 ## How data is stored
 
 Entries, reactions and reports live in [Supabase](https://supabase.com). Each browser is
