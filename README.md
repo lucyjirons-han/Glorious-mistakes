@@ -29,8 +29,8 @@ Then open http://localhost:3000.
 | Route        | Purpose                                                              |
 | ------------ | -------------------------------------------------------------------- |
 | `/`          | Landing page: hero, how it works, fan-favourite mistakes             |
-| `/feed`      | Public feed with search, category filters, sorting and reactions     |
-| `/log`       | Three-step form: what happened, the lesson, private or shared        |
+| `/feed`      | Public feed with search, category filters, sorting (all kept in the address), reactions, "Show more" and "Surprise me" |
+| `/log`       | Three-step form: what happened, the lesson, private or shared. Drafts are kept on the device; logged-out visitors write first and log in when they submit |
 | `/log?edit=` | Edit one of your entries                                             |
 | `/mine`      | Your entries with stats, visibility toggle, edit and delete          |
 | `/feed?category=` | The feed filtered to one category, e.g. `/feed?category=food`   |

@@ -1,13 +1,14 @@
 'use client';
 
-import { CircleAlert, Globe, Handshake, Lock, PenLine, VenetianMask } from 'lucide-react';
+import { CircleAlert, Globe, Handshake, Lock, PenLine, Save, VenetianMask } from 'lucide-react';
 import Link from 'next/link';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Avatar } from './Avatar';
 import { Icon, IconBadge } from './Icon';
 import { useAuth } from '@/lib/auth';
 import { readJSON, writeJSON } from '@/lib/community';
 import { CATEGORIES, CRINGE_LEVELS, LIMITS } from '@/lib/constants';
+import { clearDraft, hasWriting, loadDraft, saveDraft } from '@/lib/drafts';
 import { avatarSrc, profileName } from '@/lib/profiles';
 import type { MistakeInput } from '@/lib/types';
 
@@ -35,6 +36,13 @@ interface MistakeFormProps {
   submitLabel: string;
   onSubmit: (input: MistakeInput) => void;
   onCancel?: () => void;
+  /**
+   * New entries only: keep what's typed as a draft on this device, and start from the last
+   * draft. The page clears it once the entry is saved.
+   */
+  keepDraft?: boolean;
+  /** A note shown beside the submit button, e.g. that logging in comes next. */
+  submitNote?: string;
 }
 
 function validate(values: MistakeInput): Errors {
@@ -45,10 +53,26 @@ function validate(values: MistakeInput): Errors {
   return errors;
 }
 
-export function MistakeForm({ initial, submitLabel, onSubmit, onCancel }: MistakeFormProps) {
+export function MistakeForm({ initial, submitLabel, onSubmit, onCancel, keepDraft, submitNote }: MistakeFormProps) {
   const { user, publicProfile } = useAuth();
   const ownName = publicProfile ? profileName(publicProfile) : '';
-  const [values, setValues] = useState<MistakeInput>(initial ?? EMPTY);
+  const [values, setValues] = useState<MistakeInput>(() => initial ?? (keepDraft ? loadDraft() : null) ?? EMPTY);
+  // Shown once something has been typed, so people know a refresh won't lose it.
+  const [restored] = useState(() => !initial && !!keepDraft && hasWriting(values));
+
+  // Save the draft a moment after typing stops.
+  useEffect(() => {
+    if (!keepDraft) return;
+    const timer = window.setTimeout(() => saveDraft(values), 400);
+    return () => window.clearTimeout(timer);
+  }, [keepDraft, values]);
+
+  const startOver = () => {
+    clearDraft();
+    setValues(EMPTY);
+    setErrors({});
+    refs.title.current?.focus();
+  };
   const [authorMode, setAuthorMode] = useState<AuthorMode>(() => {
     if (initial) {
       const author = initial.author.trim();
@@ -116,6 +140,16 @@ export function MistakeForm({ initial, submitLabel, onSubmit, onCancel }: Mistak
 
   return (
     <form className="mistake-form" onSubmit={handleSubmit} noValidate>
+      {restored && hasWriting(values) && (
+        <p className="draft-note">
+          <span>
+            <Icon icon={Save} size={18} className="inline-icon" /> We kept your draft from last time.
+          </span>
+          <button type="button" className="draft-note__reset" onClick={startOver}>
+            Start over
+          </button>
+        </p>
+      )}
       {/* Step 1 */}
       <section className="form-step" aria-labelledby="step-what">
         <h2 id="step-what" className="form-step__title">
@@ -365,6 +399,12 @@ export function MistakeForm({ initial, submitLabel, onSubmit, onCancel }: Mistak
       </section>
 
       <div className="form-actions">
+        {keepDraft && hasWriting(values) && (
+          <p className="form-actions__note">
+            <Icon icon={Save} size={16} className="inline-icon" /> Draft saved on this device.
+          </p>
+        )}
+        {submitNote && <p className="form-actions__note">{submitNote}</p>}
         {onCancel && (
           <button type="button" className="btn btn--ghost" onClick={onCancel}>
             Cancel

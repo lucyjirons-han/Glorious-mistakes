@@ -42,6 +42,8 @@ const MINE_KEY = 'glorious-mistakes:mine:v1';
 const UPLOADED_KEY = 'glorious-mistakes:uploaded:v1';
 /** How many of other people's public entries to load into the feed. */
 const FEED_LIMIT = 200;
+/** How long a deleted entry waits before it's really deleted, so it can be undone. */
+const UNDO_MS = 10_000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -229,7 +231,11 @@ interface MistakesContextValue {
   addMistake: (input: MistakeInput) => Mistake;
   updateMistake: (id: string, input: MistakeInput) => void;
   setVisibility: (id: string, visibility: Visibility) => void;
-  deleteMistake: (id: string) => void;
+  /**
+   * Removes an entry from view straight away and deletes it for real a few seconds later (or
+   * when the page is closed). Returns a function that brings it back.
+   */
+  deleteMistake: (id: string) => () => void;
   hasReaction: (id: string, reaction: ReactionId) => boolean;
   toggleReaction: (id: string, reaction: ReactionId) => void;
   reactionCount: (mistake: Mistake, reaction: ReactionId) => number;
@@ -261,6 +267,9 @@ export function MistakesProvider({
   const [counts, setCounts] = useState<ReactionCounts>({});
   /** The user id the data on screen belongs to. */
   const userIdRef = useRef<string | null>(null);
+  /** Entries deleted but not yet gone, so they can be undone. Hidden from every list. */
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const pendingDeletes = useRef(new Map<string, number>());
 
   const applyRemote = useCallback((data: RemoteData) => {
     setMine(data.mine);
@@ -405,9 +414,17 @@ export function MistakesProvider({
     [remote, resync],
   );
 
-  const deleteMistake = useCallback(
+  /** Deletes an entry for real. */
+  const commitDelete = useCallback(
     (id: string) => {
+      window.clearTimeout(pendingDeletes.current.get(id));
+      pendingDeletes.current.delete(id);
       setMine((prev) => prev.filter((m) => m.id !== id));
+      setHidden((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
       remote
         ?.from('mistakes')
         .delete()
@@ -415,6 +432,53 @@ export function MistakesProvider({
         .then(({ error }) => error && resync('delete your mistake', error));
     },
     [remote, resync],
+  );
+
+  // The latest commitDelete, for timers and the pagehide listener.
+  const commitRef = useRef(commitDelete);
+  useEffect(() => {
+    commitRef.current = commitDelete;
+  }, [commitDelete]);
+
+  // Leaving the site finishes any deletes still waiting, so they don't come back next visit.
+  useEffect(() => {
+    const flush = () => {
+      for (const id of [...pendingDeletes.current.keys()]) commitRef.current(id);
+    };
+    window.addEventListener('pagehide', flush);
+    return () => window.removeEventListener('pagehide', flush);
+  }, []);
+
+  const deleteMistake = useCallback(
+    (id: string) => {
+      const entry = mine.find((m) => m.id === id);
+      setHidden((prev) => new Set(prev).add(id));
+      window.clearTimeout(pendingDeletes.current.get(id));
+      pendingDeletes.current.set(
+        id,
+        window.setTimeout(() => commitRef.current(id), UNDO_MS),
+      );
+      return () => {
+        if (pendingDeletes.current.has(id)) {
+          window.clearTimeout(pendingDeletes.current.get(id));
+          pendingDeletes.current.delete(id);
+          setHidden((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          return;
+        }
+        // Already deleted (the Undo button was held open past the wait): save it again.
+        if (!entry) return;
+        setMine((prev) => (prev.some((m) => m.id === id) ? prev : [entry, ...prev]));
+        remote
+          ?.from('mistakes')
+          .insert({ id: entry.id, created_at: entry.createdAt, ...inputToRow(entry) })
+          .then(({ error }) => error && resync('bring back your mistake', error));
+      };
+    },
+    [mine, remote, resync],
   );
 
   const toggleReaction = useCallback(
@@ -446,7 +510,10 @@ export function MistakesProvider({
     // The visitor's own entries follow their profile as they edit it.
     const withAuthor = (m: Mistake): Mistake =>
       ownAuthor && m.visibility === 'public' && m.author.trim() ? { ...m, authorProfile: ownAuthor } : m;
-    const sortedMine = [...mine].sort(byNewest).map(withAuthor);
+    const sortedMine = mine
+      .filter((m) => !hidden.has(m.id))
+      .sort(byNewest)
+      .map(withAuthor);
     return {
       ready,
       mine: sortedMine,
@@ -476,6 +543,7 @@ export function MistakesProvider({
     ready,
     examples,
     mine,
+    hidden,
     others,
     reactions,
     counts,

@@ -23,6 +23,7 @@ import { Icon, IconBadge } from '@/components/Icon';
 import { MistakeCard, mistakeHref } from '@/components/MistakeCard';
 import { ReactionBar } from '@/components/ReactionBar';
 import { useToast } from '@/components/Toast';
+import { copyText } from '@/lib/clipboard';
 import { hasReported, reportMistake } from '@/lib/community';
 import { displayAuthor, formatDate, getCategory, getCringe, summarise } from '@/lib/constants';
 import { profileHref } from '@/lib/profiles';
@@ -66,7 +67,7 @@ interface MistakeViewProps {
 }
 
 export function MistakeView({ id, initial }: MistakeViewProps) {
-  const { ready, getMistake, publicFeed } = useMistakes();
+  const { ready, getMistake, publicFeed, beenThereCount } = useMistakes();
   const router = useRouter();
   const deleting = useRef(false);
   // The server's copy also covers public entries older than the ones the feed loads.
@@ -92,7 +93,14 @@ export function MistakeView({ id, initial }: MistakeViewProps) {
   if (!mistake) return <MistakeNotFound />;
 
   const others = publicFeed.filter((m) => m.id !== mistake.id);
-  const similar = others.filter((m) => m.category === mistake.category).slice(0, 3);
+  const sameCategory = others.filter((m) => m.category === mistake.category);
+  // Top up with the most relatable entries from other categories, so there's always more to read.
+  const similar = [
+    ...sameCategory,
+    ...others
+      .filter((m) => m.category !== mistake.category)
+      .sort((a, b) => beenThereCount(b) - beenThereCount(a)),
+  ].slice(0, 3);
   const isPublic = mistake.visibility === 'public';
 
   const showAnother = () => {
@@ -159,7 +167,7 @@ export function MistakeView({ id, initial }: MistakeViewProps) {
       {similar.length > 0 && (
         <section className="entry-section" aria-labelledby="similar-title" data-reveal data-reveal-stagger>
           <h2 id="similar-title" className="entry-section__title">
-            More like this
+            {sameCategory.length > 0 ? 'More like this' : 'More glorious mistakes'}
           </h2>
           <div className="card-grid entry-similar" data-reveal-stagger style={revealOffset(1)}>
             {similar.map((m) => (
@@ -270,52 +278,7 @@ function AuthorLine({ mistake }: { mistake: Mistake }) {
 function AuthorControls({ mistake, onDeleted }: { mistake: Mistake; onDeleted: () => void }) {
   const { setVisibility, deleteMistake } = useMistakes();
   const toast = useToast();
-  const [confirming, setConfirming] = useState(false);
-  const deleteButton = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef(false);
   const isPublic = mistake.visibility === 'public';
-
-  useEffect(() => {
-    if (!confirming && returnFocus.current) {
-      returnFocus.current = false;
-      deleteButton.current?.focus();
-    }
-  }, [confirming]);
-
-  if (confirming) {
-    return (
-      <section className="author-panel author-panel--confirm" aria-labelledby="confirm-title">
-        <h2 id="confirm-title" className="author-panel__title">
-          <IconBadge icon={Trash2} tone="white" size="sm" className="heading-icon" /> Delete this mistake for good?
-        </h2>
-        <p>It&rsquo;ll be gone from your collection and the feed. This can&rsquo;t be undone.</p>
-        <div className="btn-row">
-          <button
-            type="button"
-            className="btn btn--danger"
-            onClick={() => {
-              onDeleted();
-              deleteMistake(mistake.id);
-              toast('Mistake deleted. Poof!');
-            }}
-          >
-            Yes, delete it
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            autoFocus
-            onClick={() => {
-              returnFocus.current = true;
-              setConfirming(false);
-            }}
-          >
-            Keep it
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section className="author-panel" aria-labelledby="author-panel-title">
@@ -330,8 +293,11 @@ function AuthorControls({ mistake, onDeleted }: { mistake: Mistake; onDeleted: (
           aria-checked={isPublic}
           className="switch"
           onClick={() => {
+            const previous = mistake.visibility;
             setVisibility(mistake.id, isPublic ? 'private' : 'public');
-            toast(isPublic ? 'Now private' : 'Shared to the feed');
+            toast(isPublic ? 'Now private' : 'Shared to the feed', {
+              action: { label: 'Undo', onAction: () => setVisibility(mistake.id, previous) },
+            });
           }}
         >
           <span className="switch__track" aria-hidden="true">
@@ -346,10 +312,13 @@ function AuthorControls({ mistake, onDeleted }: { mistake: Mistake; onDeleted: (
           <Icon icon={Pencil} size={16} /> Edit
         </Link>
         <button
-          ref={deleteButton}
           type="button"
           className="btn btn--ghost btn--sm btn--danger-text"
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            onDeleted();
+            const undo = deleteMistake(mistake.id);
+            toast('Mistake deleted. Poof!', { action: { label: 'Undo', onAction: undo } });
+          }}
         >
           <Icon icon={Trash2} size={16} /> Delete
         </button>
@@ -365,21 +334,7 @@ function CopyLinkButton() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const copy = async () => {
-    const url = window.location.href;
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      // Older browsers, or clipboard access blocked: fall back to a hidden text field.
-      const field = document.createElement('textarea');
-      field.value = url;
-      field.setAttribute('readonly', '');
-      field.style.position = 'fixed';
-      field.style.opacity = '0';
-      document.body.appendChild(field);
-      field.select();
-      document.execCommand('copy');
-      field.remove();
-    }
+    await copyText(window.location.href);
     setCopied(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 2500);

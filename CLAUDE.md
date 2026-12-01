@@ -52,9 +52,10 @@ in the code.
 - **Quiz results** (`quiz_results`) are private to their owner. The only public view is the
   opt-in profile badge: `profile_quiz_style()` returns just the latest style, and only when the
   profile is public and `show_quiz_style` is on. Don't add policies that expose the table.
-- **Logging a mistake needs a Google login.** `/log` shows a log-in prompt to anonymous
-  visitors, and the "Logged-in owners can add mistakes" policy rejects inserts from anonymous
-  sessions. Reading, reacting, reporting and editing older anonymous entries stay open. With no
+- **Logging a mistake needs a Google login.** Anonymous visitors can still fill in `/log`:
+  the form keeps a draft on the device, and submitting saves it as a pending entry, sends them
+  to Google, and saves it when they're back logged in (within the hour; `src/lib/drafts.ts`).
+  The "Logged-in owners can add mistakes" policy rejects inserts from anonymous sessions. Reading, reacting, reporting and editing older anonymous entries stay open. With no
   Supabase (device-storage fallback) logging is still allowed, since nobody can log in.
 
 ## Conventions
@@ -94,7 +95,9 @@ then pre-renders only the fallback, so prefer reading `searchParams` in the serv
   get `aria-invalid`, and on submit, focus moves to the first invalid field.
 - Groups of radios use `<fieldset>` + `<legend>`. Toggle buttons use `aria-pressed`.
 - Announce results of actions with `useToast()` (a polite live region) rather than new
-  `aria-live` regions.
+  `aria-live` regions. For actions that can be taken back (delete, visibility), pass an Undo
+  action: `toast(message, { action: { label: 'Undo', onAction } })`. `deleteMistake()` waits
+  10 seconds before really deleting and returns the undo function.
 - Buttons that repeat on every card get a visually hidden suffix naming the entry, e.g.
   `Edit<span className="sr-only"> “{title}”</span>`.
 - Decorative icons and illustrations are hidden from screen readers. Anything that carries

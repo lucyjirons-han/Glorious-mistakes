@@ -1,16 +1,18 @@
 'use client';
 
-import { CircleHelp, Lightbulb, LogIn, PartyPopper } from 'lucide-react';
+import { CircleAlert, CircleHelp, Eye, Lightbulb, Link2, LogIn, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon, IconBadge } from '@/components/Icon';
+import { mistakeHref } from '@/components/MistakeCard';
 import { MistakeForm } from '@/components/MistakeForm';
 import { useToast } from '@/components/Toast';
 import { useAuth } from '@/lib/auth';
+import { copyText } from '@/lib/clipboard';
 import { CELEBRATIONS } from '@/lib/constants';
-import { loginHref } from '@/lib/login';
+import { clearDraft, hasPending, savePending, takePending } from '@/lib/drafts';
 import { isStyleId, QUIZ_STYLES, styleHref, type StyleId } from '@/lib/quiz';
 import { useMistakes } from '@/lib/store';
 import type { Mistake, MistakeInput } from '@/lib/types';
@@ -32,6 +34,21 @@ export function LogView() {
   const { ready, getMine, addMistake, updateMistake } = useMistakes();
   const [logged, setLogged] = useState<{ mistake: Mistake; message: string } | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [loginError, setLoginError] = useState('');
+  // An entry submitted before logging in, waiting to be saved now they're back.
+  const [waiting, setWaiting] = useState(() => !editId && hasPending());
+  const savedPending = useRef(false);
+
+  // Back from logging in with an entry waiting: save it once everything has loaded.
+  useEffect(() => {
+    if (!waiting || !auth.user || !ready || savedPending.current) return;
+    savedPending.current = true;
+    const input = takePending();
+    setWaiting(false);
+    if (input) handleCreate(input);
+    // handleCreate is recreated each render; this should run once, when the conditions are met.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, auth.user, ready]);
 
   if (editId) {
     if (!ready) return <div className="container page" aria-busy="true" />;
@@ -76,41 +93,27 @@ export function LogView() {
     );
   }
 
-  // New entries need a logged-in account (row level security insists on it too). Editing an
-  // older entry logged before that rule stays open. Without Supabase there's no way to log in,
-  // so the device-storage fallback still lets people log.
-  if (auth.available && !logged) {
-    if (!auth.ready) return <div className="container page" aria-busy="true" />;
-    if (!auth.user) {
-      return (
-        <div className="container page page--narrow">
-          <header className="page-header">
-            <p className="eyebrow">New entry</p>
-            <h1 className="page-header__title">Log a glorious mistake</h1>
-          </header>
-          <EmptyState
-            icon={LogIn}
-            title="Log in to log a mistake"
-            action={
-              <Link href={loginHref(quizStyle ? `/log?style=${quizStyle}` : '/log')} className="btn btn--primary">
-                Log in with Google
-              </Link>
-            }
-          >
-            <p>
-              It takes a few seconds, and it means your mistakes are safe in your account and on every
-              device. Your name stays off your entries unless you choose to add it.
-            </p>
-          </EmptyState>
-        </div>
-      );
-    }
-  }
+  // New entries need a logged-in account (row level security insists on it too), but
+  // visitors can write first: the form keeps a draft on this device, and submitting takes them
+  // to Google, then back here, where the entry is saved (see ../../lib/drafts.ts). Without
+  // Supabase there's no way to log in, so the device-storage fallback logs straight away.
+  const needsLogin = auth.available && !auth.user;
 
-  const handleCreate = (input: MistakeInput) => {
+  if (auth.available && !auth.ready) return <div className="container page" aria-busy="true" />;
+  if (waiting && auth.user) return <div className="container page" aria-busy="true" />;
+
+  function handleCreate(input: MistakeInput) {
     const mistake = addMistake(input);
+    clearDraft();
     const message = CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)];
     setLogged({ mistake, message });
+  }
+
+  const handleLoginAndSave = async (input: MistakeInput) => {
+    savePending(input);
+    setLoginError('');
+    const problem = await auth.signInWithGoogle(quizStyle ? `/log?style=${quizStyle}` : '/log');
+    if (problem) setLoginError(problem);
   };
 
   return (
@@ -136,7 +139,33 @@ export function LogView() {
             </p>
           </header>
           {quizStyle && <QuizLogPrompt style={quizStyle} />}
-          <MistakeForm key={formKey} submitLabel="Log my mistake" onSubmit={handleCreate} />
+          {needsLogin && (
+            <aside className="log-first" aria-labelledby="log-first-title">
+              <IconBadge icon={LogIn} tone="sky" size="lg" />
+              <div>
+                <p id="log-first-title" className="log-first__title">
+                  Write first, log in after
+                </p>
+                <p>
+                  When you&rsquo;re done, you&rsquo;ll log in with Google so your mistake is saved to your account.
+                  Your name stays off it unless you add one.
+                </p>
+              </div>
+            </aside>
+          )}
+          {loginError && (
+            <p className="field__error" role="alert">
+              <Icon icon={CircleAlert} size={16} className="field__error-icon" />
+              {loginError} Your draft is still here.
+            </p>
+          )}
+          <MistakeForm
+            key={formKey}
+            keepDraft
+            submitLabel={needsLogin ? 'Log in and save' : 'Log my mistake'}
+            submitNote={needsLogin ? 'Next: log in with Google, then it’s saved.' : undefined}
+            onSubmit={needsLogin ? handleLoginAndSave : handleCreate}
+          />
         </>
       )}
     </div>
@@ -169,6 +198,7 @@ function Celebration({
   onAnother: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const toast = useToast();
   useEffect(() => {
     window.scrollTo({ top: 0 });
     headingRef.current?.focus({ preventScroll: true });
@@ -203,17 +233,27 @@ function Celebration({
         <Icon icon={Lightbulb} size={18} className="inline-icon" /> {mistake.lesson}
       </blockquote>
       <div className="btn-row btn-row--center">
-        <button type="button" className="btn btn--primary" onClick={onAnother}>
-          Log another
-        </button>
-        <Link href="/mine" className="btn btn--secondary">
-          My mistakes
+        <Link href={mistakeHref(mistake.id)} className="btn btn--primary">
+          <Icon icon={Eye} size={18} /> See your entry
         </Link>
         {isPublic && (
-          <Link href="/feed" className="btn btn--ghost">
-            View the feed
-          </Link>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={async () => {
+              await copyText(`${window.location.origin}${mistakeHref(mistake.id)}`);
+              toast('Link copied! Go spread the joy.');
+            }}
+          >
+            <Icon icon={Link2} size={18} /> Copy link
+          </button>
         )}
+        <button type="button" className="btn btn--ghost" onClick={onAnother}>
+          Log another
+        </button>
+        <Link href="/mine" className="btn btn--ghost">
+          My mistakes
+        </Link>
       </div>
     </section>
   );

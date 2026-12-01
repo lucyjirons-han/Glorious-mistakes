@@ -106,7 +106,6 @@
 .guidelines__item,
 .form-step__num,
 .avatar,
-.author-panel--confirm,
 .quiz-card,
 .quiz-prompt,
 .profile-style,
@@ -2077,6 +2076,65 @@ h2.profile-card__name {
   font-weight: 700;
 }
 
+/* "Show more" under the feed, or a note that that's everything. */
+.feed-more {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 36px;
+  text-align: center;
+}
+
+.feed-more:empty {
+  display: none;
+}
+
+.feed-more__count {
+  color: var(--c-muted);
+  font-weight: 700;
+}
+
+.feed-more__count a {
+  color: var(--c-text);
+}
+
+/* "A few months ago, you learned…" on /mine. */
+.look-back {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 22px 24px;
+  background: var(--c-surface);
+  border: var(--hairline);
+  border-left: 6px solid var(--lilac);
+  border-radius: var(--radius);
+}
+
+.look-back__body {
+  display: grid;
+  gap: 8px;
+}
+
+.look-back__title {
+  font-size: 1.25rem;
+}
+
+.look-back__lesson {
+  font-size: 1.125rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.look-back__from {
+  color: var(--c-muted);
+}
+
+.look-back__from a {
+  color: var(--c-text);
+  font-weight: 700;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -3391,6 +3449,21 @@ h2.profile-card__name {
   overflow-wrap: anywhere;
 }
 
+/* Long stories are cut short on cards, so the grid stays tidy. The whole card opens the entry,
+   where everything is shown. */
+.card__section dd {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+
+.card__section--lesson dd {
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
 .card__section--lesson {
   padding: 16px 18px;
   background: var(--card-tint);
@@ -3925,16 +3998,6 @@ button.reaction.is-pressed:hover {
   border-radius: var(--radius-lg);
 }
 
-.author-panel--confirm {
-  --c-neutral: rgb(255 255 255 / 0.6);
-  background: var(--blush);
-}
-
-.author-panel--confirm .btn:not(.btn--danger) {
-  color: var(--ink);
-  border-color: var(--ink);
-}
-
 .author-panel__title {
   display: flex;
   align-items: center;
@@ -4390,8 +4453,67 @@ fieldset.field > .field__label {
 .form-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 12px;
+}
+
+/* "Draft saved on this device", and what happens when you submit. */
+.form-actions__note {
+  flex: 1 1 100%;
+  color: var(--c-muted);
+  font-size: 0.9375rem;
+  text-align: right;
+}
+
+/* A draft restored from last time, above a new entry. */
+.draft-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  background: var(--c-surface);
+  border: var(--hairline);
+  border-left: 6px solid var(--sage);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.draft-note__reset {
+  margin-left: auto;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.draft-note__reset:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* The prompt above a new entry for visitors who haven't logged in yet. */
+.log-first {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding: 20px 22px;
+  background: var(--c-surface);
+  border: var(--hairline);
+  border-left: 6px solid var(--sky);
+  border-radius: var(--radius);
+}
+
+.log-first__title {
+  font-weight: 700;
 }
 
 /* 12. Feedback ----------------------------------------------------------- */
@@ -4502,6 +4624,36 @@ fieldset.field > .field__label {
   font-weight: 700;
   text-align: center;
   animation: toast-in 350ms var(--ease);
+}
+
+/* A toast with a button (Undo) can be clicked, unlike the region around it. */
+.toast--action {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-right: 10px;
+  pointer-events: auto;
+}
+
+.toast__action {
+  padding: 6px 14px;
+  background: transparent;
+  color: inherit;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toast__action:hover {
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+
+/* The toast is drawn in the text colour, so the usual focus colour wouldn't show on it. */
+.toast__action:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
 }
 
 /* 13. Motion ------------------------------------------------------------- */
