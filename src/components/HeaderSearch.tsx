@@ -27,7 +27,8 @@ const optionId = (i: number) => `header-search-option-${i}`;
 export function HeaderSearch({ open, onOpenChange, links }: HeaderSearchProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { ready, mine, publicFeed } = useMistakes();
+  // On every page, so it waits until the box is opened before loading entries to suggest.
+  const { ready, mine, publicFeed, request } = useMistakes({ defer: true });
   const [query, setQuery] = useState('');
   // Which suggestion the arrow keys are on; -1 means none (typing in the box).
   const [active, setActive] = useState(-1);
@@ -38,6 +39,7 @@ export function HeaderSearch({ open, onOpenChange, links }: HeaderSearchProps) {
   // Focus the box when it opens; close it on Escape and hand focus back to the button.
   useEffect(() => {
     if (!open) return;
+    request();
     inputRef.current?.focus();
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -46,7 +48,7 @@ export function HeaderSearch({ open, onOpenChange, links }: HeaderSearchProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onOpenChange]);
+  }, [open, onOpenChange, request]);
 
   // Close after navigating.
   useEffect(() => onOpenChange(false), [pathname, onOpenChange]);

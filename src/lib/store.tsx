@@ -22,16 +22,20 @@ import {
 import { useAuth } from './auth';
 import { normaliseCategory } from './constants';
 import { avatarSrc, type AvatarSource } from './profiles';
-import { getSupabase, inputToRow, rowToMistake, type MistakeRow } from './supabase';
+import { ensureSignedIn, ensureUserId, getSupabase, inputToRow, loadSupabase, rowToMistake, type MistakeRow } from './supabase';
 import type { AuthorProfile, Mistake, MistakeInput, ReactionId, Visibility } from './types';
 
 /**
  * Client-side store for the visitor's own mistakes, other people's public entries and
  * reactions.
  *
+ * Nothing loads until a component asks for it with useMistakes(), so pages that don't show
+ * entries (About, Learn, FAQ…) skip the database and the Supabase library altogether.
+ *
  * With Supabase configured (see ./supabase.ts) everything is saved to the database under the
- * visitor's user id from ./auth.tsx (anonymous, or their account once they log in). The data
- * reloads whenever that id changes, e.g. after logging in or out. Entries saved on the device by earlier versions are
+ * visitor's user id from ./auth.tsx (anonymous, or their account once they log in). Guests
+ * who haven't reacted yet have no id and just read public entries. The data reloads whenever
+ * the id changes, e.g. after logging in or out. Entries saved on the device by earlier versions are
  * uploaded once. Without Supabase, or if it can't be reached, data stays in localStorage.
  * The site's example entries arrive as a prop, loaded on the server (see ./examples.ts).
  * Writes update the screen straight away and are sent to the database in the background.
@@ -76,6 +80,12 @@ function loadLocalMine(): Mistake[] {
   return Array.isArray(stored)
     ? stored.map((m) => ({ ...m, category: normaliseCategory(m.category) }))
     : [];
+}
+
+/** Whether an earlier version left entries or reactions on this device that need uploading. */
+function hasLocalDataToUpload(): boolean {
+  if (readJSON<boolean>(UPLOADED_KEY, false)) return false;
+  return loadLocalMine().length > 0 || Object.keys(loadMyReactions()).length > 0;
 }
 
 function logError(action: string, error: unknown) {
@@ -161,22 +171,26 @@ interface RemoteData {
   counts: ReactionCounts;
 }
 
-async function fetchRemote(examples: Mistake[], userId: string): Promise<RemoteData | null> {
-  const supabase = getSupabase();
-  if (!supabase) return null;
-  await uploadLocalData(userId);
+/** Stands in for a query a guest (no user id) has no need to make. */
+const NOTHING = Promise.resolve({ data: [], error: null });
 
+/** Loads the feed, plus the visitor's own entries and reactions when they have a user id. */
+async function fetchRemote(examples: Mistake[], userId: string | null): Promise<RemoteData | null> {
+  const supabase = await loadSupabase();
+  if (!supabase) return null;
+  if (userId) await uploadLocalData(userId);
+
+  const others = supabase
+    .from('mistakes')
+    .select('*')
+    .eq('visibility', 'public')
+    .not('user_id', 'is', null); // examples come from the server, via the provider's props
   const [mineRes, othersRes, reactionsRes] = await Promise.all([
-    supabase.from('mistakes').select('*').eq('user_id', userId),
-    supabase
-      .from('mistakes')
-      .select('*')
-      .eq('visibility', 'public')
-      .not('user_id', 'is', null) // examples come from the server, via the provider's props
-      .neq('user_id', userId)
+    userId ? supabase.from('mistakes').select('*').eq('user_id', userId) : NOTHING,
+    (userId ? others.neq('user_id', userId) : others)
       .order('created_at', { ascending: false })
       .limit(FEED_LIMIT),
-    supabase.from('reactions').select('mistake_id, reaction').eq('user_id', userId),
+    userId ? supabase.from('reactions').select('mistake_id, reaction').eq('user_id', userId) : NOTHING,
   ]);
   if (mineRes.error) throw mineRes.error;
   if (othersRes.error) throw othersRes.error;
@@ -184,11 +198,19 @@ async function fetchRemote(examples: Mistake[], userId: string): Promise<RemoteD
 
   const mine = (mineRes.data as MistakeRow[]).map((r) => rowToMistake(r, userId));
   const otherRows = othersRes.data as MistakeRow[];
-  const authors = await fetchAuthorProfiles(otherRows).catch((error) => {
-    logError('load authors’ profiles', error);
-    return new Map<string, AuthorProfile>();
-  });
-  const others = otherRows.map((r) => {
+
+  // Authors' profiles and reaction counts don't depend on each other, so ask for both at once.
+  const ids = [...mine.map((m) => m.id), ...otherRows.map((r) => r.id), ...examples.map((m) => m.id)];
+  const [authors, countsRes] = await Promise.all([
+    fetchAuthorProfiles(otherRows).catch((error) => {
+      logError('load authors’ profiles', error);
+      return new Map<string, AuthorProfile>();
+    }),
+    supabase.rpc('reaction_counts', { mistake_ids: ids }),
+  ]);
+  if (countsRes.error) throw countsRes.error;
+
+  const othersList = otherRows.map((r) => {
     const mistake = rowToMistake(r, userId);
     const author = r.user_id && mistake.author.trim() ? authors.get(r.user_id) : undefined;
     return author ? { ...mistake, authorProfile: author } : mistake;
@@ -202,10 +224,6 @@ async function fetchRemote(examples: Mistake[], userId: string): Promise<RemoteD
     (reactions[mistake_id] ??= []).push(reaction);
   }
 
-  const ids = [...mine, ...others, ...examples].map((m) => m.id);
-  const countsRes = await supabase.rpc('reaction_counts', { mistake_ids: ids });
-  if (countsRes.error) throw countsRes.error;
-
   // Keep other people's reactions only; the visitor's own are added on top when counting.
   const counts: ReactionCounts = {};
   for (const { mistake_id, reaction, total } of countsRes.data as {
@@ -217,12 +235,17 @@ async function fetchRemote(examples: Mistake[], userId: string): Promise<RemoteD
     (counts[mistake_id] ??= {})[reaction] = Math.max(0, Number(total) - own);
   }
 
-  return { mine, others, reactions, counts };
+  return { mine, others: othersList, reactions, counts };
 }
 
 interface MistakesContextValue {
-  /** False until saved data has been loaded (from the database or the device). */
+  /**
+   * False until saved data has been loaded (from the database or the device). Loading starts
+   * when a component first asks for it (see useMistakes()).
+   */
   ready: boolean;
+  /** Starts loading, if it hasn't already. useMistakes() calls this unless told to wait. */
+  request: () => void;
   mine: Mistake[];
   publicFeed: Mistake[];
   getMine: (id: string) => Mistake | undefined;
@@ -259,14 +282,20 @@ export function MistakesProvider({
 }) {
   const auth = useAuth();
   const [ready, setReady] = useState(false);
+  /** True once a component has asked for the data. */
+  const [wanted, setWanted] = useState(false);
+  const request = useCallback(() => setWanted(true), []);
   /** 'remote' once the database has loaded; 'local' when using device storage. */
   const [mode, setMode] = useState<'remote' | 'local'>('local');
   const [mine, setMine] = useState<Mistake[]>([]);
   const [others, setOthers] = useState<Mistake[]>([]);
   const [reactions, setReactions] = useState<MyReactions>({});
   const [counts, setCounts] = useState<ReactionCounts>({});
-  /** The user id the data on screen belongs to. */
+  /** The user id the data on screen belongs to (null for a guest). */
   const userIdRef = useRef<string | null>(null);
+  /** Who the loaded data was loaded for: undefined until loaded, null for a guest. */
+  const loadedFor = useRef<string | null | undefined>(undefined);
+  const loggedIn = !!auth.user;
   /** Entries deleted but not yet gone, so they can be undone. Hidden from every list. */
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const pendingDeletes = useRef(new Map<string, number>());
@@ -283,7 +312,6 @@ export function MistakesProvider({
     (action: string, error: unknown) => {
       logError(action, error);
       const userId = userIdRef.current;
-      if (!userId) return;
       fetchRemote(examples, userId)
         .then((data) => data && userIdRef.current === userId && applyRemote(data))
         .catch((e) => logError('reload data', e));
@@ -292,6 +320,7 @@ export function MistakesProvider({
   );
 
   useEffect(() => {
+    if (!wanted) return;
     let cancelled = false;
     const loadFromDevice = () => {
       setMode('local');
@@ -304,8 +333,28 @@ export function MistakesProvider({
       return;
     }
     // Wait until we know who the visitor is.
-    if (!auth.ready || !auth.userId) return;
+    if (!auth.ready) return;
     const userId = auth.userId;
+    if (loadedFor.current === null && userId && !loggedIn) {
+      // A guest's first reaction or report has just signed them in anonymously. A brand-new
+      // anonymous user has nothing else to load, so keep what's on screen.
+      loadedFor.current = userId;
+      userIdRef.current = userId;
+      return;
+    }
+    if (!userId && hasLocalDataToUpload()) {
+      // An earlier version kept entries on this device: sign in so they can be uploaded. The
+      // new session brings us back here with an id.
+      ensureSignedIn().catch((error) => {
+        if (cancelled) return;
+        logError('reach the database, so saving to this device only', error);
+        loadFromDevice();
+        setReady(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     userIdRef.current = userId;
     fetchRemote(examples, userId)
       .then((data) => {
@@ -313,6 +362,7 @@ export function MistakesProvider({
         if (data) {
           applyRemote(data);
           setMode('remote');
+          loadedFor.current = userId;
         } else {
           loadFromDevice();
         }
@@ -328,7 +378,7 @@ export function MistakesProvider({
     return () => {
       cancelled = true;
     };
-  }, [applyRemote, examples, auth.available, auth.failed, auth.ready, auth.userId]);
+  }, [wanted, applyRemote, examples, auth.available, auth.failed, auth.ready, auth.userId, loggedIn]);
 
   // Device storage is only written in local mode; with the database, that's the source of truth.
   useEffect(() => {
@@ -486,12 +536,17 @@ export function MistakesProvider({
       const had = reactions[id]?.includes(reaction) ?? false;
       setReactions((prev) => toggleReactionIn(prev, id, reaction));
       if (!remote) return;
-      const request = had
-        ? remote.from('reactions').delete().match({ mistake_id: id, reaction })
-        : remote
-            .from('reactions')
-            .upsert({ mistake_id: id, reaction }, { ignoreDuplicates: true });
-      request.then(({ error }) => error && resync('save your reaction', error));
+      // A guest's first reaction signs them in anonymously, so it has someone to belong to.
+      ensureUserId(remote)
+        .then(() =>
+          had
+            ? remote.from('reactions').delete().match({ mistake_id: id, reaction })
+            : remote.from('reactions').upsert({ mistake_id: id, reaction }, { ignoreDuplicates: true }),
+        )
+        .then(({ error }) => {
+          if (error) throw error;
+        })
+        .catch((error) => resync('save your reaction', error));
     },
     [reactions, remote, resync],
   );
@@ -516,6 +571,7 @@ export function MistakesProvider({
       .map(withAuthor);
     return {
       ready,
+      request,
       mine: sortedMine,
       publicFeed: [
         ...sortedMine.filter((m) => m.visibility === 'public'),
@@ -541,6 +597,7 @@ export function MistakesProvider({
     };
   }, [
     ready,
+    request,
     examples,
     mine,
     hidden,
@@ -559,8 +616,18 @@ export function MistakesProvider({
   return <MistakesContext.Provider value={value}>{children}</MistakesContext.Provider>;
 }
 
-export function useMistakes(): MistakesContextValue {
+/**
+ * The visitor's entries, the public feed and reactions. Using it starts loading them; pass
+ * `defer: true` to hold off until you call `request()` (e.g. the header's search, which only
+ * needs them once it's opened).
+ */
+export function useMistakes(options?: { defer?: boolean }): MistakesContextValue {
   const ctx = useContext(MistakesContext);
   if (!ctx) throw new Error('useMistakes must be used inside <MistakesProvider>');
+  const defer = options?.defer ?? false;
+  const { request } = ctx;
+  useEffect(() => {
+    if (!defer) request();
+  }, [defer, request]);
   return ctx;
 }

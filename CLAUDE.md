@@ -15,13 +15,14 @@ in the code.
 
 ## Data and the backend (Supabase)
 
-- Entries, reactions and reports live in Supabase (anonymous sign-in per browser, or a Google
-  account once someone logs in), via
+- Entries, reactions and reports live in Supabase (an anonymous sign-in per browser once it
+  reacts or reports, or a Google account once someone logs in), via
   `src/lib/store.tsx` and the helpers in `src/lib/community.ts`. The public feed is padded with
   example entries: `mistakes` rows with no owner, loaded on the server by
   `getExampleMistakes()` in `src/lib/examples.ts` and passed to `MistakesProvider`.
   `SEED_MISTAKES` in `src/lib/seed.ts` is only the fallback when Supabase is unavailable.
-- Each browser is signed in anonymously; row level security does the access control, so
+- Visitors read as signed-out guests and are signed in anonymously only when they first act
+  (`ensureSignedIn()` in `src/lib/supabase.ts`); row level security does the access control, so
   never add a policy that lets people change rows that aren't theirs. Schema changes go in
   `supabase/migrations` as well as being applied to the project. With no env vars, or if
   Supabase can't be reached, the store falls back to `localStorage`.
@@ -37,7 +38,13 @@ in the code.
 - **Accounts:** visitors can log in with Google (`src/lib/auth.tsx`, `useAuth()`); see the
   README's Accounts section. Logging in upgrades the anonymous user with `linkIdentity`, so
   their user id stays the same. Anything tied to "the visitor" should use `useAuth().userId`
-  (anonymous or not) and wait for `ready`. Logged-in-only UI checks `useAuth().user`.
+  (anonymous or not) and wait for `ready`; it stays null for guests who haven't acted yet.
+  Logged-in-only UI checks `useAuth().user`.
+- **Keep Supabase lazy.** The library is only downloaded through `loadSupabase()`; never import
+  `@supabase/supabase-js` itself (other than `import type`) in client code, or it lands in every
+  page's bundle. `getSupabase()` is only for code that runs once someone is logged in. Writes
+  for guests go through `ensureSignedIn()`. `useMistakes()` starts loading the feed; components
+  on every page (like the header search) pass `{ defer: true }` and call `request()` when needed.
 - Admins log in with Google too; `/admin` and the account menu's Admin link check
   `useAuth().isAdmin`, but row level security is what actually protects the data.
 - When a mailing-list provider or pricing arrives, update the FAQ answers in

@@ -25,7 +25,7 @@ import { useAuth } from '@/lib/auth';
 import { loginHref } from '@/lib/login';
 import { profileHref } from '@/lib/profiles';
 import { formatQuizDate } from '@/lib/quiz';
-import { getSupabase } from '@/lib/supabase';
+import { getSupabase, supabaseConfigured } from '@/lib/supabase';
 
 type Status = 'loading' | 'signed-out' | 'not-admin' | 'admin';
 
@@ -85,7 +85,7 @@ export function AdminView() {
     </header>
   );
 
-  if (!supabase) {
+  if (!supabaseConfigured) {
     return (
       <div className="container container--wide page">
         {header}

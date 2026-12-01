@@ -1,23 +1,92 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { normaliseCategory } from './constants';
 import type { CringeLevel, Mistake, MistakeInput, Visibility } from './types';
 
 /**
- * The browser's Supabase client, or null when the env vars aren't set (the site then falls
- * back to keeping everything in localStorage). Visitors are signed in anonymously so they can
- * read and react; logging a mistake needs a Google login (row level security checks it), and
- * row level security keeps each person's private entries to them.
+ * The browser's Supabase client. Without the env vars there is none, and the site keeps
+ * everything in localStorage instead.
+ *
+ * The library is big, so it's only downloaded when something needs it (loadSupabase()): a page
+ * that reads entries, a stored session to restore, or an action like reacting. Visitors read
+ * as signed-out guests and are only signed in anonymously when they first react or report
+ * (ensureSignedIn()). Logging a mistake needs a Google login (row level security checks it),
+ * and row level security keeps each person's private entries to them.
  */
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-let client: SupabaseClient | null | undefined;
+/** True when the env vars are set, whether or not the library has loaded yet. */
+export const supabaseConfigured = !!(url && key);
 
+let client: SupabaseClient | null = null;
+let loading: Promise<SupabaseClient | null> | null = null;
+const listeners = new Set<(client: SupabaseClient) => void>();
+
+/** Downloads the library (once) and returns the client, or null when Supabase isn't set up. */
+export function loadSupabase(): Promise<SupabaseClient | null> {
+  if (!url || !key) return Promise.resolve(null);
+  loading ??= import('@supabase/supabase-js').then(
+    ({ createClient }) => {
+      client = createClient(url, key);
+      for (const listener of listeners) listener(client);
+      return client;
+    },
+    (error) => {
+      loading = null; // Let a later call try again.
+      throw error;
+    },
+  );
+  return loading;
+}
+
+/**
+ * The client if it has already loaded, otherwise null. Only for code that runs once someone is
+ * logged in (their session loads the library first); everything else uses loadSupabase().
+ */
 export function getSupabase(): SupabaseClient | null {
-  if (client !== undefined) return client;
-  client = url && key ? createClient(url, key) : null;
   return client;
+}
+
+/** Calls `listener` with the client once it has loaded (straight away if it already has). */
+export function onSupabaseLoad(listener: (client: SupabaseClient) => void): () => void {
+  if (client) listener(client);
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/**
+ * Whether this browser might have a session to restore: Supabase's saved session (or a login in
+ * progress) in localStorage, or a login coming back from Google in the address. When it can't,
+ * the library doesn't need to load just to find out nobody is signed in.
+ */
+export function mightHaveSession(): boolean {
+  if (!url) return false;
+  const storageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      if (window.localStorage.key(i)?.startsWith(storageKey)) return true;
+    }
+  } catch {
+    return true; // Storage is blocked, so we can't tell: load it and let Supabase decide.
+  }
+  const params = new URLSearchParams(window.location.search);
+  return (
+    params.has('code') ||
+    params.has('error_description') ||
+    /access_token|error_description/.test(window.location.hash)
+  );
+}
+
+/**
+ * The client with someone signed in, signing the visitor in anonymously if nobody is. Throws
+ * when Supabase isn't set up or can't be reached.
+ */
+export async function ensureSignedIn(): Promise<SupabaseClient> {
+  const supabase = await loadSupabase();
+  if (!supabase) throw new Error('Supabase isn’t configured');
+  await ensureUserId(supabase);
+  return supabase;
 }
 
 let pendingUserId: Promise<string> | null = null;

@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js';
-import { ensureUserId, getSupabase } from './supabase';
+import { ensureSignedIn, supabaseConfigured } from './supabase';
 import { AtSign, Facebook, Globe, Instagram, Linkedin, Music2, Twitter, Youtube, type LucideIcon } from 'lucide-react';
 
 /**
@@ -393,9 +393,8 @@ export function hasReportedProfile(profileId: string): boolean {
  * as done.
  */
 export async function reportProfile(profileId: string, reason: ProfileReportReason, details: string): Promise<void> {
-  const supabase = getSupabase();
-  if (!supabase) throw new Error('Reports need the database');
-  await ensureUserId(supabase);
+  if (!supabaseConfigured) throw new Error('Reports need the database');
+  const supabase = await ensureSignedIn();
   const { error } = await supabase
     .from('profile_reports')
     .insert({ profile_id: profileId, reason, details: details.trim().slice(0, PROFILE_REPORT_DETAILS_LIMIT) });

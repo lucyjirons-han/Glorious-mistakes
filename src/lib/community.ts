@@ -1,6 +1,6 @@
 import { Hand, HeartHandshake, Laugh, Lightbulb, Trophy, type LucideIcon } from 'lucide-react';
 import type { Tone } from '@/components/Icon';
-import { ensureUserId, getSupabase } from './supabase';
+import { ensureSignedIn, supabaseConfigured } from './supabase';
 import type { Mistake, ReactionId } from './types';
 
 /**
@@ -124,10 +124,9 @@ export async function reportMistake(mistakeId: string): Promise<void> {
   const list = Array.isArray(reports) ? reports : [];
   if (list.some((r) => r.mistakeId === mistakeId)) return;
 
-  const supabase = getSupabase();
-  if (supabase) {
+  if (supabaseConfigured) {
     try {
-      await ensureUserId(supabase);
+      const supabase = await ensureSignedIn();
       const { error } = await supabase
         .from('reports')
         .upsert({ mistake_id: mistakeId }, { onConflict: 'mistake_id,reporter_id', ignoreDuplicates: true });

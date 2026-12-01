@@ -1,15 +1,15 @@
 'use client';
 
-import type { Session, User } from '@supabase/supabase-js';
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { readJSON, writeJSON } from './community';
 import { LOGIN_PENDING_KEY, safeNext } from './login';
 import { googleAvatarUrl, PROFILE_COLUMNS, rowToProfile, type PublicProfile, type PublicProfileRow } from './profiles';
-import { ensureUserId, getSupabase } from './supabase';
+import { getSupabase, loadSupabase, mightHaveSession, onSupabaseLoad, supabaseConfigured } from './supabase';
 
 /**
- * Who the visitor is: an anonymous visitor (the default, see ./supabase.ts) or someone logged in
- * with Google.
+ * Who the visitor is: a signed-out guest (the default), an anonymous visitor (signed in the first
+ * time they react or report, see ./supabase.ts) or someone logged in with Google.
  *
  * Logging in upgrades the anonymous user with `linkIdentity`, so the user id (and every entry and
  * reaction tied to it) stays the same. If the Google account already belongs to someone (they
@@ -17,7 +17,7 @@ import { ensureUserId, getSupabase } from './supabase';
  * then move this browser's anonymous entries across with a one-off code (the
  * `start_account_transfer` / `finish_account_transfer` functions in the database).
  *
- * Logging out starts a fresh anonymous session, so "My mistakes" is empty until they log back in.
+ * Logging out leaves them a signed-out guest, so "My mistakes" is empty until they log back in.
  */
 
 export interface Profile {
@@ -37,7 +37,10 @@ interface AuthContextValue {
   ready: boolean;
   /** True when no session could be started, so the site falls back to device storage. */
   failed: boolean;
-  /** The visitor's user id, anonymous or not. Null until ready. */
+  /**
+   * The visitor's user id, anonymous or not. Null until ready, and for guests who haven't
+   * reacted or reported yet (they have no entries or reactions).
+   */
   userId: string | null;
   /** The logged-in account, or null for anonymous visitors. */
   user: User | null;
@@ -144,8 +147,9 @@ async function finishTransfer(): Promise<number> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const supabase = getSupabase();
-  /** undefined until Supabase has told us about the stored session. */
+  /** The client, once the library has loaded (see ./supabase.ts). */
+  const [supabase, setSupabase] = useState<SupabaseClient | null>(getSupabase);
+  /** undefined until we know whether there's a stored session. */
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [settled, setSettled] = useState<{
     userId: string;
@@ -157,6 +161,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [movedEntries, setMovedEntries] = useState(0);
 
   useEffect(() => {
+    if (!supabaseConfigured) return;
+    const unsubscribe = onSupabaseLoad(setSupabase);
+    if (mightHaveSession()) {
+      loadSupabase().catch((error) => {
+        logError('load your session, so saving to this device only', error);
+        setFailed(true);
+      });
+    } else {
+      // Nobody is signed in, so there's no need to download the library to find that out. It
+      // loads later if something needs it (reading entries, reacting, logging in).
+      setSession((prev) => (prev === undefined ? null : prev));
+    }
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
     if (!supabase) return;
     // Fires straight away with the stored session (INITIAL_SESSION), then on every change.
     // Supabase calls can't be made inside this callback, so the work happens in the effect below.
@@ -165,8 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [supabase]);
 
   const sessionUser = session?.user ?? null;
-  // 'unknown' until Supabase has read the stored session, then 'none' or the person. A first
-  // visit goes unknown → none, which must still re-run the effect below to start a session.
+  // 'unknown' until we know about the stored session, then 'none' or the person.
   const userKey =
     session === undefined
       ? 'unknown'
@@ -175,27 +194,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         : 'none';
 
   useEffect(() => {
-    if (!supabase || session === undefined) return;
+    // Nobody signed in (a guest, or just logged out) needs nothing loading.
+    if (!supabase || !session) return;
     let cancelled = false;
 
     (async () => {
-      if (!session) {
-        // Nobody is signed in (a first visit, or just logged out): start an anonymous session.
-        // onAuthStateChange then brings the new session back through here.
-        try {
-          await ensureUserId(supabase);
-        } catch (error) {
-          logError('start a session, so saving to this device only', error);
-          if (!cancelled) setFailed(true);
-        }
-        return;
-      }
-
       const user = session.user;
-      if (user.is_anonymous) {
-        if (!cancelled) setSettled({ userId: user.id, profile: null, publicProfile: null, isAdmin: false });
-        return;
-      }
+      if (user.is_anonymous) return; // Nothing to load (see `current` below).
 
       try {
         const moved = await finishTransfer();
@@ -226,6 +231,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = useCallback<AuthContextValue['signInWithGoogle']>(
     async (next, options) => {
+      const supabase = await loadSupabase().catch((error) => {
+        logError('load the login', error);
+        return null;
+      });
       if (!supabase) return 'Logging in isn’t available right now.';
       const redirectTo = `${window.location.origin}/login?next=${encodeURIComponent(safeNext(next))}`;
       try {
@@ -252,7 +261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return null;
     },
-    [supabase],
+    [],
   );
 
   const signOut = useCallback(async () => {
@@ -281,14 +290,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearMovedEntries = useCallback(() => setMovedEntries(0), []);
 
-  // Only trust the settled state once it matches the current session.
-  const current = settled && sessionUser && settled.userId === sessionUser.id ? settled : null;
+  // An anonymous visitor has nothing more to load, so is known straight away (no flicker when a
+  // guest's first reaction signs them in). Otherwise only trust the settled state once it
+  // matches the current session.
+  const anonymousId = sessionUser?.is_anonymous ? sessionUser.id : null;
+  const current = useMemo(
+    () =>
+      anonymousId
+        ? { userId: anonymousId, profile: null, publicProfile: null, isAdmin: false }
+        : settled && sessionUser && settled.userId === sessionUser.id
+          ? settled
+          : null,
+    [anonymousId, settled, sessionUser],
+  );
   const isAccount = !!sessionUser && !sessionUser.is_anonymous;
-  const ready = !supabase || failed || (!!current && (!isAccount || current.profile !== null));
+  const ready =
+    !supabaseConfigured ||
+    failed ||
+    session === null ||
+    (!!current && (!isAccount || current.profile !== null));
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      available: !!supabase,
+      available: supabaseConfigured,
       ready,
       failed,
       userId: current?.userId ?? null,
@@ -303,7 +327,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       saveProfile,
     }),
-    [supabase, ready, failed, current, isAccount, sessionUser, movedEntries, clearMovedEntries, signInWithGoogle, signOut, saveProfile, setPublicProfile],
+    [ready, failed, current, isAccount, sessionUser, movedEntries, clearMovedEntries, signInWithGoogle, signOut, saveProfile, setPublicProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

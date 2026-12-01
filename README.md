@@ -79,9 +79,12 @@ loads in their browser. The sitemap lists shared entries and public profiles, re
 
 ## How data is stored
 
-Entries, reactions and reports live in [Supabase](https://supabase.com). Each browser is
-signed in anonymously on its first visit so it can read and react, and row level security means
-people can read public entries plus their own, and change only their own. Logging in with
+Entries, reactions and reports live in [Supabase](https://supabase.com). Visitors read as
+signed-out guests; a browser is signed in anonymously the first time it reacts or reports, and
+row level security means people can read public entries plus their own, and change only their
+own. To keep pages light, the Supabase library only downloads when something needs it (a page
+that shows entries, a saved session to restore, or an action), and the store only loads data
+once a component calls `useMistakes()`. Logging in with
 Google is needed to log a mistake; see [Accounts](#accounts) below. The store
 ([`src/lib/store.tsx`](src/lib/store.tsx)) loads everything and saves changes in the
 background; the client is in [`src/lib/supabase.ts`](src/lib/supabase.ts).
@@ -128,7 +131,7 @@ the store reloads whenever the user changes.
   exists (they logged in on another device first), linking fails, so we log in to that account
   instead and move this browser's entries across with a one-off code
   (`start_account_transfer()` before, `finish_account_transfer()` after; codes last an hour).
-- **Logging out** (this browser only) starts a fresh anonymous session, so "My mistakes" is
+- **Logging out** (this browser only) leaves them a signed-out guest, so "My mistakes" is
   empty until they log back in.
 - **Names** (`profiles` table) hold a first and last name, filled from Google the first time
   and editable in `/settings`. Only the person and admins can read them.
