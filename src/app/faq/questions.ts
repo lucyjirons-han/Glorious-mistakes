@@ -278,7 +278,7 @@ export const FAQ_GROUPS: QuestionGroup[] = [
           },
           {
             p: [
-              'Deleting is for good: there’s no undo and no bin. We’ll ask you to confirm first, just in case.',
+              'Pressed delete by accident? You’ve got 10 seconds to tap Undo before it’s gone. After that it’s deleted for good, since there’s no bin to dig it out of.',
             ],
           },
         ],
