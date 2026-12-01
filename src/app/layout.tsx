@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, DM_Sans } from 'next/font/google';
+import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { NewsletterSignup } from '@/components/NewsletterSignup';
 import { RevealOnScroll } from '@/components/RevealOnScroll';
@@ -28,6 +29,11 @@ const body = DM_Sans({
 });
 
 const DEFAULT_TITLE = `${SITE_NAME} · ${SITE_TAGLINE}`;
+
+// Umami analytics: cookieless page-view counts, no personal data. Only loaded on the live site,
+// so local development and Vercel preview deployments aren't counted.
+const UMAMI_WEBSITE_ID = '3826f467-fa11-4fd0-8cf9-c1a402e26db2';
+const LOAD_ANALYTICS = process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -93,6 +99,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </ToastProvider>
           </MistakesProvider>
         </AuthProvider>
+        {LOAD_ANALYTICS && (
+          <Script
+            src="https://cloud.umami.is/script.js"
+            data-website-id={UMAMI_WEBSITE_ID}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   );

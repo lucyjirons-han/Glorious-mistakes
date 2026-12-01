@@ -255,6 +255,17 @@ export const FAQ_GROUPS: QuestionGroup[] = [
         ],
       },
       {
+        id: 'analytics',
+        question: 'Do you track me?',
+        answer: [
+          {
+            p: [
+              'Not you personally. We use Umami, a privacy-friendly analytics service, to count things like page visits, which pages are popular and roughly where visitors come from. It doesn’t use cookies, doesn’t follow you to other sites and never sees what you write in your mistakes. It just helps us work out what’s useful.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'edit-delete',
         question: 'Can I edit or delete an entry?',
         answer: [
