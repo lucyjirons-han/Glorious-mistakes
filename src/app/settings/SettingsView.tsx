@@ -1,7 +1,8 @@
 'use client';
 
-import { CircleAlert, LogIn, LogOut, UserRoundX } from 'lucide-react';
+import { CircleAlert, LogIn, LogOut, Trash2, UserRoundX } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
@@ -9,7 +10,11 @@ import { useToast } from '@/components/Toast';
 import { PROFILE_LIMITS, useAuth } from '@/lib/auth';
 import { loginHref } from '@/lib/login';
 import { NEWSLETTER_LIMITS } from '@/lib/newsletter';
+import { AVATAR_BUCKET } from '@/lib/profiles';
 import { getSupabase } from '@/lib/supabase';
+
+/** What people type to confirm deleting their account. */
+const DELETE_WORD = 'delete';
 
 interface Values {
   firstName: string;
@@ -47,7 +52,7 @@ export function SettingsView() {
     <header className="page-header">
       <p className="eyebrow">Your account</p>
       <h1 className="page-header__title">Settings</h1>
-      <p className="page-header__lead">Your name, email address and newsletter, all in one place.</p>
+      <p className="page-header__lead">Your name, email address and newsletter, all in one place. You can delete your account here too.</p>
     </header>
   );
 
@@ -353,6 +358,134 @@ function SettingsForm() {
           Log out
         </button>
       </section>
+
+      <DeleteAccount />
     </>
+  );
+}
+
+/**
+ * Deletes the account and everything in it, once they've typed the confirm word. There's no
+ * Undo: once the account is gone, there's nothing to bring back. The database function
+ * (delete_my_account) does the deleting; uploaded avatar files are removed first, since SQL
+ * can't delete storage files.
+ */
+function DeleteAccount() {
+  const { userId, signOut } = useAuth();
+  const toast = useToast();
+  const router = useRouter();
+  const supabase = getSupabase()!;
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) input.current?.focus();
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    setTyped('');
+    setError('');
+    // Wait for the button to come back before focusing it.
+    requestAnimationFrame(() => openButton.current?.focus());
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (typed.trim().toLowerCase() !== DELETE_WORD) {
+      setError(`Type “${DELETE_WORD}” to confirm.`);
+      input.current?.focus();
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    if (userId) {
+      const { data: files } = await supabase.storage.from(AVATAR_BUCKET).list(userId);
+      if (files?.length) {
+        await supabase.storage.from(AVATAR_BUCKET).remove(files.map((f) => `${userId}/${f.name}`));
+      }
+    }
+
+    const { error: rpcError } = await supabase.rpc('delete_my_account');
+    if (rpcError) {
+      console.error('Glorious Mistakes: couldn’t delete the account', rpcError.code, rpcError.message);
+      setBusy(false);
+      setError(
+        rpcError.code === 'P0001'
+          ? 'You’re the only admin, so make someone else an admin before deleting your account.'
+          : 'We couldn’t delete your account just now. Please try again later.',
+      );
+      input.current?.focus();
+      return;
+    }
+
+    await signOut();
+    toast('Your account and everything in it are gone. Thanks for sharing your stuff-ups with us.');
+    router.push('/');
+  };
+
+  return (
+    <section className="settings-delete" aria-labelledby="settings-delete-title">
+      <h2 id="settings-delete-title" className="settings-delete__title">
+        Delete your account
+      </h2>
+      <p>
+        This deletes your account and everything in it for good: every mistake you&rsquo;ve logged (private and shared),
+        your profile and photo, your reactions and quiz results, and your newsletter sign-up. It can&rsquo;t be undone.
+      </p>
+
+      {open ? (
+        <form className="settings-delete__confirm" onSubmit={handleSubmit} noValidate>
+          <div className="field">
+            <label htmlFor="settings-delete-confirm" className="field__label">
+              Type &ldquo;{DELETE_WORD}&rdquo; to confirm
+            </label>
+            <input
+              ref={input}
+              id="settings-delete-confirm"
+              className="input"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && !busy) close();
+              }}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'settings-delete-error' : undefined}
+            />
+            {error && (
+              <p id="settings-delete-error" className="field__error">
+                <Icon icon={CircleAlert} size={16} className="field__error-icon" />
+                {error}
+              </p>
+            )}
+          </div>
+          <div className="settings-delete__buttons">
+            <button type="submit" className="btn btn--danger" disabled={busy}>
+              <Icon icon={Trash2} size={18} />
+              {busy ? 'Deleting…' : 'Delete everything'}
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={close} disabled={busy}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div>
+          <button ref={openButton} type="button" className="btn btn--danger-text" onClick={() => setOpen(true)}>
+            <Icon icon={Trash2} size={18} />
+            Delete my account
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

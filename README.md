@@ -43,7 +43,7 @@ Then open http://localhost:3000.
 | `/about`, `/guidelines` | About the site, and the community guidelines              |
 | `/privacy`              | The privacy policy (contact email is set at the top of the page file) |
 | `/login`     | Log in with Google (needed to log a mistake). `?next=` is where to go afterwards |
-| `/settings`  | Logged-in people change their name, email address and newsletter setting |
+| `/settings`  | Logged-in people change their name, email address and newsletter setting, or delete their account (`delete_my_account()`) |
 | `/profile`   | Logged-in people set up their optional public profile, with a live preview |
 | `/u/[username]` | A public profile: picture, name, pronouns, bio, links and their named public entries |
 | `/admin`     | Admin (admins only): view, add, edit and delete entries, people, reactions, reports and subscribers |

@@ -99,7 +99,7 @@ export const FAQ_GROUPS: QuestionGroup[] = [
                 { href: '/mine', text: 'My mistakes' },
                 ' and ',
                 { href: '/settings', text: 'Settings' },
-                ', where you change your name, email address and newsletter preference.',
+                ', where you change your name, email address and newsletter preference, or delete your account.',
               ],
               [
                 'Logging out keeps everything safe in your account. This browser goes back to a fresh, empty start until you log in again.',
@@ -279,6 +279,26 @@ export const FAQ_GROUPS: QuestionGroup[] = [
           {
             p: [
               'Pressed delete by accident? You’ve got 10 seconds to tap Undo before it’s gone. After that it’s deleted for good, since there’s no bin to dig it out of.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'delete-account',
+        question: 'Can I delete my account?',
+        answer: [
+          {
+            p: [
+              'Yes, whenever you like. Go to ',
+              { href: '/settings', text: 'Settings' },
+              ' and choose Delete your account at the bottom. It deletes everything in one go: all your mistakes (private and shared), your profile and photo, your reactions, your quiz results and your newsletter sign-up.',
+            ],
+          },
+          {
+            p: [
+              'It happens straight away and can’t be undone, so you’ll type “delete” to confirm first. More in our ',
+              { href: '/privacy', text: 'privacy policy' },
+              '.',
             ],
           },
         ],

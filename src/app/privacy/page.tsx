@@ -115,7 +115,8 @@ export default function PrivacyPage() {
           <Link href="/profile">Your profile</Link>, remove saved results on your{' '}
           <Link href="/quiz">quiz</Link> result page and turn the newsletter off in{' '}
           <Link href="/settings">Settings</Link>. To delete your whole account and
-          everything in it, email us (below) and we&rsquo;ll sort it out.
+          everything in it in one go, use Delete your account at the bottom of{' '}
+          <Link href="/settings">Settings</Link>. It&rsquo;s gone straight away, for good.
         </p>
 
         <h2 id="cookies">Cookies and browser storage</h2>
@@ -139,8 +140,9 @@ export default function PrivacyPage() {
         <h2 id="your-rights">Your choices</h2>
         <p>
           You can ask to see the personal information we hold about you, correct it or have it
-          deleted. Most of it you can change yourself in <Link href="/settings">Settings</Link>{' '}
-          and <Link href="/profile">Your profile</Link>. For anything else, get in touch.
+          deleted. Most of it you can change or delete yourself in{' '}
+          <Link href="/settings">Settings</Link> and <Link href="/profile">Your profile</Link>.
+          For anything else, get in touch.
         </p>
 
         <h2 id="contact">Contact us</h2>

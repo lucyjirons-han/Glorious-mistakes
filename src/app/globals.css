@@ -1775,6 +1775,39 @@ textarea {
   color: var(--c-muted);
 }
 
+.settings-delete {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: var(--hairline);
+}
+
+.settings-delete__title {
+  font-size: 1.35rem;
+}
+
+.settings-delete p {
+  margin: 0;
+  color: var(--c-muted);
+}
+
+.settings-delete .field__error {
+  color: var(--c-danger);
+}
+
+.settings-delete__confirm {
+  display: grid;
+  gap: 16px;
+}
+
+.settings-delete__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 /* Public profiles (/u/<username>) and the profile editor (/profile). */
 .profile-card {
   display: grid;
