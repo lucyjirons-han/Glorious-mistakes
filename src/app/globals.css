@@ -4499,23 +4499,6 @@ fieldset.field > .field__label {
   border-radius: 4px;
 }
 
-/* The prompt above a new entry for visitors who haven't logged in yet. */
-.log-first {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 28px;
-  padding: 20px 22px;
-  background: var(--c-surface);
-  border: var(--hairline);
-  border-left: 6px solid var(--sky);
-  border-radius: var(--radius);
-}
-
-.log-first__title {
-  font-weight: 700;
-}
-
 /* 12. Feedback ----------------------------------------------------------- */
 .empty-state {
   display: grid;

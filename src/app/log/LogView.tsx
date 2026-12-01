@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleAlert, CircleHelp, Eye, Lightbulb, Link2, LogIn, PartyPopper } from 'lucide-react';
+import { CircleAlert, CircleHelp, Eye, Lightbulb, Link2, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -139,20 +139,6 @@ export function LogView() {
             </p>
           </header>
           {quizStyle && <QuizLogPrompt style={quizStyle} />}
-          {needsLogin && (
-            <aside className="log-first" aria-labelledby="log-first-title">
-              <IconBadge icon={LogIn} tone="sky" size="lg" />
-              <div>
-                <p id="log-first-title" className="log-first__title">
-                  Write first, log in after
-                </p>
-                <p>
-                  When you&rsquo;re done, you&rsquo;ll log in with Google so your mistake is saved to your account.
-                  Your name stays off it unless you add one.
-                </p>
-              </div>
-            </aside>
-          )}
           {loginError && (
             <p className="field__error" role="alert">
               <Icon icon={CircleAlert} size={16} className="field__error-icon" />
