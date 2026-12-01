@@ -10,31 +10,16 @@ export function SiteFooter() {
         <nav aria-label="Footer">
           <ul className="site-footer__links">
             <li>
-              <Link href="/log">Log a mistake</Link>
-            </li>
-            <li>
-              <Link href="/feed">Public feed</Link>
-            </li>
-            <li>
-              <Link href="/mine">My mistakes</Link>
-            </li>
-            <li>
-              <Link href="/learn">Learn</Link>
-            </li>
-            <li>
-              <Link href="/quiz">Mistake style quiz</Link>
-            </li>
-            <li>
               <Link href="/about">About</Link>
-            </li>
-            <li>
-              <a href="#newsletter">Newsletter</a>
             </li>
             <li>
               <Link href="/faq">FAQ</Link>
             </li>
             <li>
               <Link href="/guidelines">Community guidelines</Link>
+            </li>
+            <li>
+              <Link href="/privacy">Privacy</Link>
             </li>
           </ul>
         </nav>

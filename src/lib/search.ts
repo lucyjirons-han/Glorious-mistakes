@@ -64,6 +64,12 @@ export const SITE_PAGES: SearchLink[] = [
     keywords: 'rules report moderation',
   },
   {
+    href: '/privacy',
+    title: 'Privacy policy',
+    summary: 'What we collect, how we use it, what we keep in your browser and how to contact us.',
+    keywords: 'privacy data cookies personal information delete account contact email',
+  },
+  {
     href: '#newsletter',
     title: 'Newsletter',
     summary: 'Sign up at the bottom of any page for the occasional email.',

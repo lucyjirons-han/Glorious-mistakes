@@ -41,6 +41,7 @@ Then open http://localhost:3000.
 | `/faq`       | Frequently asked questions                                           |
 | `/search?q=` | Site search (opened from the header, which suggests matches as you type): entries, Learn articles, FAQ answers and pages. The pages list is `SITE_PAGES` in `src/lib/search.ts` |
 | `/about`, `/guidelines` | About the site, and the community guidelines              |
+| `/privacy`              | The privacy policy (contact email is set at the top of the page file) |
 | `/login`     | Log in with Google (needed to log a mistake). `?next=` is where to go afterwards |
 | `/settings`  | Logged-in people change their name, email address and newsletter setting |
 | `/profile`   | Logged-in people set up their optional public profile, with a live preview |

@@ -273,7 +273,7 @@ export const FAQ_GROUPS: QuestionGroup[] = [
             p: [
               'Yes, any time. Head to ',
               { href: '/mine', text: 'My mistakes' },
-              ' to edit an entry, switch it between private and shared, or delete it. It’s in your account menu once you’re logged in (the round button with your initials, top right), and there’s a link at the bottom of every page too.',
+              ' to edit an entry, switch it between private and shared, or delete it. It’s in your account menu once you’re logged in (the round button with your initials, top right).',
             ],
           },
           {
