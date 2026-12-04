@@ -130,6 +130,9 @@ export const FAQ_GROUPS: QuestionGroup[] = [
               [
                 'Sharing a result shares the style’s page, never your name or answers.',
               ],
+              [
+                'Under your result, “Test your style” lets you name a situation where you tend to slip up (like a work presentation or cooking for guests). An AI (Google’s Gemini) writes a short scenario for your style with three choices, plays out the one you pick and suggests ideas for next time. The situation is sent to Gemini to write it, and nothing is saved.',
+              ],
             ],
           },
         ],

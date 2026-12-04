@@ -11,47 +11,20 @@ import {
   type ChatMode,
   type ChatReply,
 } from '@/lib/lesson-chat';
+import { bad, clip, fromThisSite, generateJson, rateLimiter, visitorAddress } from '@/lib/gemini';
 
 /**
- * The "find the lesson" chat on /log, answered by Google's Gemini API.
- *
- * The key lives only on the server (GEMINI_API_KEY, never NEXT_PUBLIC_), so visitors never see
- * it. Nothing here is saved, and message text is never logged: people are writing about their
- * own stuff-ups. The chat only fills in the form; saving is still up to the person.
+ * The "find the lesson" chat on /log, answered by Google's Gemini API (see src/lib/gemini.ts).
+ * Nothing here is saved, and message text is never logged: people are writing about their own
+ * stuff-ups. The chat only fills in the form; saving is still up to the person.
  */
-
-/**
- * Flash-Lite answers in a second or two; the full Flash models were taking 40 seconds or more
- * (or were overloaded) when this was set up in December 2026. Override with GEMINI_MODEL.
- */
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-/** Tried in turn when the main model is overloaded or missing. */
-const FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
-const ATTEMPT_TIMEOUT_MS = 12_000;
-const TOTAL_BUDGET_MS = 25_000;
-const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 /** Longest transcript accepted: the planned chat plus a few wanders off topic. */
 const MAX_MESSAGES = MAX_USER_MESSAGES * 2 + 4;
 /** Bot messages come back from the page, so they're capped too. */
 const MAX_BOT_MESSAGE_LENGTH = 1500;
 
-/**
- * A light brake on runaway use, per visitor address. It's per server instance, so it's not a
- * hard limit; the real cap is the quota set on the key in Google AI Studio.
- */
-const RATE_LIMIT = 60;
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const recent = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const times = (recent.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
-  times.push(now);
-  recent.set(ip, times);
-  if (recent.size > 5000) recent.clear();
-  return times.length > RATE_LIMIT;
-}
+const rateLimited = rateLimiter(60, 10 * 60 * 1000);
 
 const SYSTEM_PROMPT = `You are the lesson finder on Glorious Mistakes, a website where people log their mistakes and the lessons they taught. You help one person turn one mistake into a lesson they can log.
 
@@ -116,28 +89,10 @@ function stepInstruction(answers: number): string {
   return `THIS TURN: if you have what happened, what they were trying to do and what they'd tell a friend, give your suggestions: stage "suggest", with title, category and lesson all filled in. Otherwise ask for the missing piece (stage "asking", and don't mention the form). ${serious}`;
 }
 
-function bad(error: string, status: number) {
-  return NextResponse.json({ error }, { status });
-}
-
-function clip(text: string, max: number): string {
-  const t = text.trim();
-  return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`;
-}
-
 export async function POST(request: Request) {
-  // Only this site's own pages may use the chat (browsers always send Origin on a POST).
-  const origin = request.headers.get('origin');
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
-  if (origin) {
-    try {
-      if (new URL(origin).host !== host) return bad('Not allowed.', 403);
-    } catch {
-      return bad('Not allowed.', 403);
-    }
-  }
+  if (!fromThisSite(request)) return bad('Not allowed.', 403);
 
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const ip = visitorAddress(request);
   if (rateLimited(ip)) return bad('That’s a lot of chatting! Have a breather and try again in a few minutes.', 429);
 
   let body: unknown;
@@ -181,101 +136,44 @@ export async function POST(request: Request) {
 
   const progress = chatMode === 'next-step' ? NEXT_STEP_PROMPT : stepInstruction(userMessages.length);
 
-  const payload = JSON.stringify({
-    systemInstruction: { parts: [{ text: `${SYSTEM_PROMPT}
+  const result = await generateJson({
+    apiKey,
+    tag: 'lesson-chat',
+    body: {
+      systemInstruction: { parts: [{ text: `${SYSTEM_PROMPT}
 
 ${progress}` }] },
-    contents,
-    generationConfig: {
-      temperature: 0.6,
-      // Replies are short. A low cap stops the odd runaway reply quickly, and it's retried.
-      maxOutputTokens: 1024,
-      responseMimeType: 'application/json',
-      responseSchema: RESPONSE_SCHEMA,
+      contents,
+      generationConfig: {
+        temperature: 0.6,
+        // Replies are short. A low cap stops the odd runaway reply quickly, and it's retried.
+        maxOutputTokens: 1024,
+        responseMimeType: 'application/json',
+        responseSchema: RESPONSE_SCHEMA,
+      },
     },
+    parse: (raw) => parseReply(raw, chatMode),
   });
 
-  // Small models occasionally send a broken reply (or a suggestion missing its fields), so
-  // try once more before giving up.
-  const deadline = Date.now() + TOTAL_BUDGET_MS;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await callGemini(apiKey, payload, deadline);
-    if ('error' in result) return bad(result.error, 502);
-    const { data } = result;
-
-    const candidate = data.candidates?.[0];
-    // Google's own safety filters stopped the reply: treat it like a serious message.
-    if (data.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
+  switch (result.kind) {
+    case 'ok':
+      return NextResponse.json(result.value);
+    case 'blocked':
       return NextResponse.json({ stage: 'support', reply: SUPPORT_REPLY } satisfies ChatReply);
-    }
-
-    const text = candidate?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    const reply = parseReply(text, chatMode);
-    if (reply) return NextResponse.json(reply);
-    // Counts only, never the text.
-    console.error(
-      '[lesson-chat] unusable reply, finish reason:',
-      candidate?.finishReason ?? 'none',
-      'tokens:',
-      JSON.stringify(data.usageMetadata ?? {}),
-    );
+    case 'unreachable':
+      return bad(
+        result.busy
+          ? 'The lesson finder is swamped right now. Give it a minute and try again.'
+          : 'Couldn’t reach the lesson finder just now. Please try again.',
+        502,
+      );
+    default:
+      return bad('The lesson finder got its words in a twist. Please try again.', 502);
   }
-  return bad('The lesson finder got its words in a twist. Please try again.', 502);
-}
-
-/**
- * Calls Gemini. Google's models are sometimes briefly overloaded (503) or slow, so each model
- * is tried in turn, within the overall time limit, before telling the person to try again.
- */
-async function callGemini(
-  apiKey: string,
-  payload: string,
-  deadline: number,
-): Promise<{ data: GeminiResponse } | { error: string }> {
-  const models = [...new Set([process.env.GEMINI_MODEL || DEFAULT_MODEL, ...FALLBACK_MODELS])];
-  let lastStatus = 0;
-  for (const model of models) {
-    const remaining = deadline - Date.now();
-    if (remaining < 2_000) break;
-    try {
-      const res = await fetch(`${API_BASE}/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: payload,
-        signal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining)),
-      });
-      if (res.ok) return { data: (await res.json()) as GeminiResponse };
-      // Status only: the error body can echo the request.
-      lastStatus = res.status;
-      console.error('[lesson-chat]', model, 'returned', res.status);
-      // Only overloads, rate limits and missing models are worth trying another model for.
-      if (![404, 429, 500, 503].includes(res.status)) break;
-    } catch (err) {
-      console.error('[lesson-chat]', model, 'failed:', err instanceof Error ? err.name : 'unknown error');
-    }
-  }
-  return {
-    error:
-      lastStatus === 429 || lastStatus === 503
-        ? 'The lesson finder is swamped right now. Give it a minute and try again.'
-        : 'Couldn’t reach the lesson finder just now. Please try again.',
-  };
-}
-
-interface GeminiResponse {
-  candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
-  promptFeedback?: { blockReason?: string };
-  usageMetadata?: Record<string, unknown>;
 }
 
 /** Checks the AI's JSON and trims it to what the form accepts. */
-function parseReply(text: string, mode: ChatMode): ChatReply | null {
-  let raw: Record<string, unknown>;
-  try {
-    raw = JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
+function parseReply(raw: Record<string, unknown>, mode: ChatMode): ChatReply | null {
   const str = (key: string) => (typeof raw[key] === 'string' ? (raw[key] as string).trim() : '');
   const reply = str('reply');
   if (!reply) return null;

@@ -62,7 +62,8 @@ in the code.
 - **The lesson finder** (chat on `/log`, `src/app/api/lesson-chat/route.ts`) uses Gemini with
   the server-only `GEMINI_API_KEY`: never a `NEXT_PUBLIC_` key, never store chats or log message
   text. It only fills the form. If what's sent or who it goes to changes, update the privacy
-  policy and the FAQ's lesson finder answer.
+  policy and the FAQ's lesson finder answer. **Test your style** on quiz results
+  (`src/app/api/style-test/route.ts`) follows the same rules; both share `src/lib/gemini.ts`.
 - **Logging a mistake needs a Google login.** Anonymous visitors can still fill in `/log`:
   the form keeps a draft on the device, and submitting saves it as a pending entry, sends them
   to Google, and saves it when they're back logged in (within the hour; `src/lib/drafts.ts`).

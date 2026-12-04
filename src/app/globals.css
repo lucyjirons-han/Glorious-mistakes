@@ -111,6 +111,9 @@
 .profile-style,
 .lesson-chat__msg--bot,
 .lesson-chat__suggestion,
+.style-test__scenario,
+.style-test__ideas,
+.style-test__tag,
 ::selection {
   --c-text: var(--ink);
   --c-muted: var(--ink-muted);
@@ -3258,6 +3261,202 @@ h2.profile-card__name {
   font-size: 0.9375rem;
 }
 
+/* "Test your style" under a quiz result (src/app/quiz/[style]/StyleTest.tsx). */
+.style-test {
+  display: grid;
+  gap: 16px;
+  margin-top: clamp(32px, 5vw, 48px);
+  padding: clamp(20px, 4vw, 28px);
+  background: var(--c-surface);
+  border: var(--hairline);
+  border-left: 6px solid var(--lilac);
+  border-radius: var(--radius-lg);
+}
+
+.style-test--closed {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+
+.style-test__intro {
+  display: grid;
+  gap: 4px;
+}
+
+.style-test__intro p,
+.style-test__hint {
+  color: var(--c-muted);
+}
+
+.style-test__hint {
+  font-size: 0.875rem;
+}
+
+.style-test__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.style-test__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.style-test__link {
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.style-test__link:focus-visible,
+.style-test__focus:focus-visible,
+.style-test__choice:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.style-test__form {
+  display: grid;
+  gap: 10px;
+}
+
+.style-test__label {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.style-test__ideas-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.style-test__situation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--c-muted);
+}
+
+.style-test__situation-label {
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.style-test__scenario {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px;
+  background: var(--quiz-tone, var(--lilac));
+  border-radius: var(--radius);
+}
+
+.style-test__scenario-title {
+  font-size: 1.125rem;
+}
+
+.style-test__scenario p,
+.style-test__outcome > p {
+  line-height: 1.6;
+}
+
+.style-test__choices,
+.style-test__outcome {
+  display: grid;
+  gap: 12px;
+}
+
+.style-test__subtitle {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.style-test__choice-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.style-test__choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  background: var(--c-surface);
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.style-test__choice:hover:not(:disabled) {
+  border-color: var(--c-text);
+}
+
+.style-test__choice:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.style-test__choice-note {
+  flex-shrink: 0;
+  color: var(--c-muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.style-test__chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-weight: 700;
+}
+
+.style-test__tag {
+  padding: 2px 12px;
+  background: var(--sun);
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.style-test__ideas {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px;
+  background: var(--sage);
+  border-radius: var(--radius-sm);
+}
+
+.style-test__ideas-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.style-test__ideas ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.25em;
+}
+
 .quiz-history {
   display: grid;
   gap: 12px;
@@ -5329,11 +5528,13 @@ fieldset.field > .field__label {
 
 /* Lesson finder: stack the intro and the chat box on phones. */
 @media (max-width: 600px) {
-  .lesson-chat--closed {
+  .lesson-chat--closed,
+  .style-test--closed {
     grid-template-columns: auto 1fr;
   }
 
-  .lesson-chat--closed .btn {
+  .lesson-chat--closed .btn,
+  .style-test--closed .btn {
     grid-column: 1 / -1;
     justify-self: start;
   }

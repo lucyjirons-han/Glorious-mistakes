@@ -8,6 +8,7 @@ import { isStyleId, QUIZ_STYLES, STYLE_IDS, STYLE_LIST, styleHref } from '@/lib/
 import { pageMetadata } from '@/lib/site';
 import { QuizResultPanel } from './QuizResultPanel';
 import { ShareStyle } from './ShareStyle';
+import { StyleTest } from './StyleTest';
 
 interface StylePageProps {
   params: Promise<{ style: string }>;
@@ -107,6 +108,8 @@ export default async function StylePage({ params, searchParams }: StylePageProps
           </Link>
         </div>
       </section>
+
+      <StyleTest styleId={id} you={you} />
 
       <QuizResultPanel styleId={id} you={you} />
 

@@ -80,6 +80,12 @@ export default function PrivacyPage() {
             Google&rsquo;s Gemini AI service to write the replies. We don&rsquo;t store the chat,
             and it isn&rsquo;t linked to your account. Please leave out names and private details.
           </li>
+          <li>
+            <strong>&ldquo;Test your style&rdquo; on quiz results, if you use it:</strong> the
+            situation you type, your mistake style and the scenario so far are sent to
+            Google&rsquo;s Gemini AI service to write the scenario and what happens next. We
+            don&rsquo;t store any of it, and it isn&rsquo;t linked to your account.
+          </li>
         </ul>
 
         <h2 id="how-we-use-it">How we use it</h2>
@@ -105,7 +111,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase</strong> stores the database (entries, reactions, accounts, profiles, newsletter sign-ups) and uploaded profile photos.</li>
           <li><strong>Vercel</strong> hosts the website.</li>
-          <li><strong>Google</strong> handles logging in, and its Gemini AI service writes the lesson finder&rsquo;s replies.</li>
+          <li><strong>Google</strong> handles logging in, and its Gemini AI service writes the lesson finder&rsquo;s replies and the &ldquo;Test your style&rdquo; scenarios.</li>
           <li><strong>Umami</strong> counts page visits, without cookies or personal data.</li>
         </ul>
         <p>
