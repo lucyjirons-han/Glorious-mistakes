@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Avatar } from './Avatar';
 import { Icon, IconBadge } from './Icon';
+import type { FormPrefill } from './LessonChat';
 import { useAuth } from '@/lib/auth';
 import { readJSON, writeJSON } from '@/lib/community';
 import { CATEGORIES, CRINGE_LEVELS, LIMITS } from '@/lib/constants';
@@ -43,6 +44,11 @@ interface MistakeFormProps {
   keepDraft?: boolean;
   /** A note shown beside the submit button, e.g. that logging in comes next. */
   submitNote?: string;
+  /**
+   * Suggestions from the lesson finder chat, applied to the form each time a new one arrives.
+   * They only change what's in the boxes; nothing is saved until the form is submitted.
+   */
+  prefill?: FormPrefill | null;
 }
 
 function validate(values: MistakeInput): Errors {
@@ -53,7 +59,7 @@ function validate(values: MistakeInput): Errors {
   return errors;
 }
 
-export function MistakeForm({ initial, submitLabel, onSubmit, onCancel, keepDraft, submitNote }: MistakeFormProps) {
+export function MistakeForm({ initial, submitLabel, onSubmit, onCancel, keepDraft, submitNote, prefill }: MistakeFormProps) {
   const { user, publicProfile } = useAuth();
   const ownName = publicProfile ? profileName(publicProfile) : '';
   const [values, setValues] = useState<MistakeInput>(() => initial ?? (keepDraft ? loadDraft() : null) ?? EMPTY);
@@ -89,6 +95,20 @@ export function MistakeForm({ initial, submitLabel, onSubmit, onCancel, keepDraf
     whatHappened: useRef<HTMLTextAreaElement>(null),
     lesson: useRef<HTMLTextAreaElement>(null),
   };
+
+  // Apply the lesson finder's suggestions, then move to the field they filled.
+  useEffect(() => {
+    if (!prefill) return;
+    setValues((v) => prefill.apply(v));
+    setErrors({});
+    const field = refs[prefill.focus].current;
+    window.requestAnimationFrame(() => {
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+    // refs are stable; this runs once per new set of suggestions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill]);
 
   const set = <K extends keyof MistakeInput>(key: K, value: MistakeInput[K]) => {
     setValues((v) => ({ ...v, [key]: value }));

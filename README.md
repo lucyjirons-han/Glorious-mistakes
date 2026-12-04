@@ -196,6 +196,23 @@ the current order); give another section an `exportName` to add one there.
 When pricing or a mailing-list provider arrives, update the answers in
 [`src/app/faq/questions.ts`](src/app/faq/questions.ts).
 
+## The lesson finder (Gemini)
+
+An optional chat above the form on `/log` ([`src/components/LessonChat.tsx`](src/components/LessonChat.tsx))
+asks what happened, what they were trying to do and what they'd tell a friend, then suggests a
+headline, category and lesson, and optionally one small thing to try next time. "Add to the form"
+fills the form; nothing is saved until it's submitted. Replies come from
+[`src/app/api/lesson-chat/route.ts`](src/app/api/lesson-chat/route.ts), which calls Google's
+Gemini API with the prompt and rules in that file; shared limits and the Lifeline wording are in
+[`src/lib/lesson-chat.ts`](src/lib/lesson-chat.ts).
+
+- Set `GEMINI_API_KEY` in `.env.local` and in Vercel (Settings → Environment Variables). It's
+  server-only: never give it a `NEXT_PUBLIC_` prefix. `GEMINI_MODEL` picks another model (the default, Flash-Lite, is the quick one).
+- Chats aren't stored and message text is never logged. Clear signs of a crisis stop the chat
+  before anything goes to Gemini, and Gemini is told to stop and point to Lifeline too.
+- Per-visitor rate limiting is in memory only, so set a quota or budget on the key in Google
+  AI Studio / Google Cloud.
+
 ## Spot illustrations
 
 Hand-drawn illustrations live in [`src/components/illustrations`](src/components/illustrations),

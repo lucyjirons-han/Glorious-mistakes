@@ -59,6 +59,10 @@ in the code.
 - **Quiz results** (`quiz_results`) are private to their owner. The only public view is the
   opt-in profile badge: `profile_quiz_style()` returns just the latest style, and only when the
   profile is public and `show_quiz_style` is on. Don't add policies that expose the table.
+- **The lesson finder** (chat on `/log`, `src/app/api/lesson-chat/route.ts`) uses Gemini with
+  the server-only `GEMINI_API_KEY`: never a `NEXT_PUBLIC_` key, never store chats or log message
+  text. It only fills the form. If what's sent or who it goes to changes, update the privacy
+  policy and the FAQ's lesson finder answer.
 - **Logging a mistake needs a Google login.** Anonymous visitors can still fill in `/log`:
   the form keeps a draft on the device, and submitting saves it as a pending entry, sends them
   to Google, and saves it when they're back logged in (within the hour; `src/lib/drafts.ts`).

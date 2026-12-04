@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
+import { LessonChat, type FormPrefill } from '@/components/LessonChat';
 import { Icon, IconBadge } from '@/components/Icon';
 import { mistakeHref } from '@/components/MistakeCard';
 import { MistakeForm } from '@/components/MistakeForm';
@@ -35,6 +36,8 @@ export function LogView() {
   const [logged, setLogged] = useState<{ mistake: Mistake; message: string } | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [loginError, setLoginError] = useState('');
+  // The lesson finder's latest suggestions, handed to the form.
+  const [prefill, setPrefill] = useState<FormPrefill | null>(null);
   // An entry submitted before logging in, waiting to be saved now they're back.
   const [waiting, setWaiting] = useState(() => !editId && hasPending());
   const savedPending = useRef(false);
@@ -124,6 +127,7 @@ export function LogView() {
           message={logged.message}
           onAnother={() => {
             setLogged(null);
+            setPrefill(null);
             setFormKey((k) => k + 1);
           }}
         />
@@ -139,6 +143,12 @@ export function LogView() {
             </p>
           </header>
           {quizStyle && <QuizLogPrompt style={quizStyle} />}
+          <LessonChat
+            onApply={(next) => {
+              setPrefill(next);
+              toast('Added to the form. Tweak away, then save when you’re ready.');
+            }}
+          />
           {loginError && (
             <p className="field__error" role="alert">
               <Icon icon={CircleAlert} size={16} className="field__error-icon" />
@@ -151,6 +161,7 @@ export function LogView() {
             submitLabel={needsLogin ? 'Log in and save' : 'Log my mistake'}
             submitNote={needsLogin ? 'Next: log in with Google, then it’s saved.' : undefined}
             onSubmit={needsLogin ? handleLoginAndSave : handleCreate}
+            prefill={prefill}
           />
         </>
       )}

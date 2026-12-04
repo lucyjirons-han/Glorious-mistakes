@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 const CONTACT_EMAIL = 'lucyjirons@gmail.com';
 
 /** Bump this whenever the policy changes. */
-const LAST_UPDATED = '1 December 2026';
+const LAST_UPDATED = '4 December 2026';
 
 export default function PrivacyPage() {
   return (
@@ -75,6 +75,11 @@ export default function PrivacyPage() {
           <li>
             <strong>The newsletter, if you sign up:</strong> your first name and email address.
           </li>
+          <li>
+            <strong>The lesson finder chat, if you use it:</strong> what you type is sent to
+            Google&rsquo;s Gemini AI service to write the replies. We don&rsquo;t store the chat,
+            and it isn&rsquo;t linked to your account. Please leave out names and private details.
+          </li>
         </ul>
 
         <h2 id="how-we-use-it">How we use it</h2>
@@ -100,7 +105,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase</strong> stores the database (entries, reactions, accounts, profiles, newsletter sign-ups) and uploaded profile photos.</li>
           <li><strong>Vercel</strong> hosts the website.</li>
-          <li><strong>Google</strong> handles logging in.</li>
+          <li><strong>Google</strong> handles logging in, and its Gemini AI service writes the lesson finder&rsquo;s replies.</li>
           <li><strong>Umami</strong> counts page visits, without cookies or personal data.</li>
         </ul>
         <p>

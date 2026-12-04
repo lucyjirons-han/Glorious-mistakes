@@ -109,6 +109,8 @@
 .quiz-card,
 .quiz-prompt,
 .profile-style,
+.lesson-chat__msg--bot,
+.lesson-chat__suggestion,
 ::selection {
   --c-text: var(--ink);
   --c-muted: var(--ink-muted);
@@ -4532,6 +4534,188 @@ fieldset.field > .field__label {
   border-radius: 4px;
 }
 
+/* The lesson finder chat on /log (src/components/LessonChat.tsx). */
+.lesson-chat {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding: 20px 22px;
+  background: var(--c-surface);
+  border: var(--hairline);
+  border-left: 6px solid var(--lilac);
+  border-radius: var(--radius);
+}
+
+.lesson-chat--closed {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+
+.lesson-chat__intro {
+  display: grid;
+  gap: 4px;
+}
+
+.lesson-chat__intro p,
+.lesson-chat__hint {
+  color: var(--c-muted);
+}
+
+.lesson-chat__hint {
+  font-size: 0.875rem;
+}
+
+.lesson-chat__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.lesson-chat__title:focus-visible,
+.lesson-chat__result-title:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.lesson-chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lesson-chat__close,
+.lesson-chat__restart {
+  justify-self: start;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.lesson-chat__close:focus-visible,
+.lesson-chat__restart:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.lesson-chat__notice {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.25em;
+}
+
+.lesson-chat__log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lesson-chat__msg {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lesson-chat__msg--bot {
+  align-self: flex-start;
+  background: var(--lilac);
+  border-bottom-left-radius: 4px;
+}
+
+.lesson-chat__msg--user {
+  align-self: flex-end;
+  background: var(--c-neutral);
+  border-bottom-right-radius: 4px;
+}
+
+.lesson-chat__typing {
+  display: flex;
+  gap: 5px;
+  padding-block: 14px;
+}
+
+.lesson-chat__typing span[aria-hidden] {
+  width: 7px;
+  height: 7px;
+  background: var(--ink);
+  border-radius: 50%;
+  opacity: 0.5;
+}
+
+.lesson-chat__form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 12px;
+}
+
+.lesson-chat__form .lesson-chat__hint {
+  grid-column: 1 / -1;
+}
+
+.lesson-chat__input {
+  min-height: 0;
+  resize: vertical;
+}
+
+.lesson-chat__result,
+.lesson-chat__offer,
+.lesson-chat__support {
+  display: grid;
+  gap: 12px;
+}
+
+.lesson-chat__support > .btn,
+.lesson-chat__offer > .btn {
+  justify-self: start;
+}
+
+.lesson-chat__result {
+  padding-top: 16px;
+  border-top: var(--hairline);
+}
+
+.lesson-chat__result-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.lesson-chat__suggestion {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 14px 18px;
+  background: var(--sage);
+  border-radius: var(--radius-sm);
+}
+
+.lesson-chat__suggestion dt {
+  font-weight: 700;
+}
+
+.lesson-chat__suggestion dd {
+  margin: 0;
+}
+
+.lesson-chat__support a {
+  font-weight: 700;
+}
+
 /* 12. Feedback ----------------------------------------------------------- */
 .empty-state {
   display: grid;
@@ -4951,6 +5135,35 @@ fieldset.field > .field__label {
   }
 }
 
+/* Lesson finder: the three "typing" dots take turns. */
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-chat__typing span[aria-hidden] {
+    animation: lesson-chat-typing 1.2s infinite ease-in-out;
+  }
+
+  .lesson-chat__typing span[aria-hidden]:nth-of-type(3) {
+    animation-delay: 0.15s;
+  }
+
+  .lesson-chat__typing span[aria-hidden]:nth-of-type(4) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes lesson-chat-typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+
+  30% {
+    transform: translateY(-4px);
+    opacity: 0.9;
+  }
+}
+
 /* 14. Responsive --------------------------------------------------------- */
 @media (max-width: 1024px) {
   .stats {
@@ -5111,6 +5324,39 @@ fieldset.field > .field__label {
 
   .quiz-prompt {
     flex-direction: column;
+  }
+}
+
+/* Lesson finder: stack the intro and the chat box on phones. */
+@media (max-width: 600px) {
+  .lesson-chat--closed {
+    grid-template-columns: auto 1fr;
+  }
+
+  .lesson-chat--closed .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .lesson-chat__form {
+    grid-template-columns: 1fr;
+  }
+
+  .lesson-chat__form .btn {
+    justify-self: end;
+  }
+
+  .lesson-chat__msg {
+    max-width: 92%;
+  }
+
+  .lesson-chat__suggestion {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .lesson-chat__suggestion dd + dt {
+    margin-top: 8px;
   }
 }
 

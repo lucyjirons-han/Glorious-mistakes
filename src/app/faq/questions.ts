@@ -255,6 +255,24 @@ export const FAQ_GROUPS: QuestionGroup[] = [
         ],
       },
       {
+        id: 'lesson-finder',
+        question: 'What’s the lesson finder?',
+        answer: [
+          {
+            p: [
+              'A short, optional chat on the ',
+              { href: '/log', text: 'Log a mistake' },
+              ' page for when you’re not sure what the lesson is. It asks what happened, what you were trying to do and what you’d tell a friend, then suggests a headline, category and lesson. They go into the form for you to edit, and nothing is saved or posted until you choose to.',
+            ],
+          },
+          {
+            p: [
+              'Your messages are sent to Google’s Gemini AI service to write the replies, so leave out names and private details. We don’t store the chat. It’s a friendly helper, not a counsellor: if you’re going through something tough, Lifeline is there 24/7 on 13 11 14.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'analytics',
         question: 'Do you track me?',
         answer: [
