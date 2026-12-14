@@ -47,8 +47,8 @@ export function visitorAddress(request: Request): string {
 }
 
 /**
- * A light brake on runaway use, per visitor address. It's per server instance, so it's not a
- * hard limit; the real cap is the quota set on the key in Google AI Studio.
+ * A light brake on quick bursts, per visitor address. It's per server instance, so it's not a
+ * hard limit; the daily limits are in ./ai-allowance.ts.
  */
 export function rateLimiter(limit: number, windowMs: number) {
   const recent = new Map<string, number[]>();

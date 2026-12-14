@@ -1,10 +1,12 @@
 'use client';
 
 import { CircleAlert, Drama, Lightbulb, Phone, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Icon, IconBadge } from '@/components/Icon';
 import { LIFELINE_PHONE } from '@/lib/lesson-chat';
-import { QUIZ_STYLES, type StyleId } from '@/lib/quiz';
+import { loginHref } from '@/lib/login';
+import { QUIZ_STYLES, styleHref, yourResultHref, type StyleId } from '@/lib/quiz';
 import {
   choiceLabel,
   MAX_SITUATION_LENGTH,
@@ -14,6 +16,7 @@ import {
   type StyleTestRequest,
   type StyleTestScenario,
 } from '@/lib/style-test';
+import { accountHeaders } from '@/lib/supabase';
 
 type Phase = 'closed' | 'situation' | 'scenario' | 'outcome' | 'support';
 
@@ -32,6 +35,8 @@ export function StyleTest({ styleId, you }: { styleId: StyleId; you: boolean }) 
   const [tried, setTried] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** True when a guest has reached their daily limit, so logging in would help. */
+  const [offerLogin, setOfferLogin] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [supportText, setSupportText] = useState('');
 
@@ -63,14 +68,18 @@ export function StyleTest({ styleId, you }: { styleId: StyleId; you: boolean }) 
   async function ask(request: StyleTestRequest): Promise<StyleTestReply | null> {
     setBusy(true);
     setError('');
+    setOfferLogin(false);
     try {
       const res = await fetch('/api/style-test', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await accountHeaders()) },
         body: JSON.stringify(request),
       });
-      const data = (await res.json().catch(() => null)) as (StyleTestReply & { error?: string }) | null;
-      if (!res.ok || !data?.stage) throw new Error(data?.error || 'Something went wrong. Please try again.');
+      const data = (await res.json().catch(() => null)) as (StyleTestReply & { error?: string; limit?: string }) | null;
+      if (!res.ok || !data?.stage) {
+        setOfferLogin(data?.limit === 'guest');
+        throw new Error(data?.error || 'Something went wrong. Please try again.');
+      }
       if (data.stage === 'support') {
         setSupportText(data.reply);
         setPhase('support');
@@ -108,6 +117,7 @@ export function StyleTest({ styleId, you }: { styleId: StyleId; you: boolean }) 
     if (busy) return;
     const text = situation.trim();
     if (!text) {
+      setOfferLogin(false);
       setError('Pop in a situation first, or tap one of the ideas.');
       setInvalid(true);
       inputRef.current?.focus();
@@ -140,7 +150,15 @@ export function StyleTest({ styleId, you }: { styleId: StyleId; you: boolean }) 
   const errorNote = error ? (
     <p id="style-test-error" className="field__error" role="alert">
       <Icon icon={CircleAlert} size={16} className="field__error-icon" />
-      {error}
+      <span>
+        {error}
+        {offerLogin && (
+          <>
+            {' '}
+            <Link href={loginHref(you ? yourResultHref(styleId) : styleHref(styleId))}>Log in</Link>
+          </>
+        )}
+      </span>
     </p>
   ) : null;
 

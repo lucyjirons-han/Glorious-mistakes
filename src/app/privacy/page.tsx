@@ -86,6 +86,12 @@ export default function PrivacyPage() {
             Google&rsquo;s Gemini AI service to write the scenario and what happens next. We
             don&rsquo;t store any of it, and it isn&rsquo;t linked to your account.
           </li>
+          <li>
+            <strong>How many times you use those AI features each day:</strong> just a count, so we
+            can keep to a daily limit. If you&rsquo;re logged in, it&rsquo;s kept with your account.
+            If not, it&rsquo;s kept with a scrambled version of your IP address that changes daily,
+            never the address itself. Old counts are deleted when a new day&rsquo;s counting starts.
+          </li>
         </ul>
 
         <h2 id="how-we-use-it">How we use it</h2>

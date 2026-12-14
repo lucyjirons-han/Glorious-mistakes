@@ -131,7 +131,7 @@ export const FAQ_GROUPS: QuestionGroup[] = [
                 'Sharing a result shares the style’s page, never your name or answers.',
               ],
               [
-                'Under your result, “Test your style” lets you name a situation where you tend to slip up (like a work presentation or cooking for guests). An AI (Google’s Gemini) writes a short scenario for your style with three choices, plays out the one you pick and suggests ideas for next time. The situation is sent to Gemini to write it, and nothing is saved.',
+                'Under your result, “Test your style” lets you name a situation where you tend to slip up (like a work presentation or cooking for guests). An AI (Google’s Gemini) writes a short scenario for your style with three choices, plays out the one you pick and suggests ideas for next time. The situation is sent to Gemini to write it, and we don’t save it. There’s a daily limit, which is higher if you’re logged in.',
               ],
             ],
           },
@@ -270,7 +270,7 @@ export const FAQ_GROUPS: QuestionGroup[] = [
           },
           {
             p: [
-              'Your messages are sent to Google’s Gemini AI service to write the replies, so leave out names and private details. We don’t store the chat. It’s a friendly helper, not a counsellor: if you’re going through something tough, Lifeline is there 24/7 on 13 11 14.',
+              'Your messages are sent to Google’s Gemini AI service to write the replies, so leave out names and private details. We don’t store the chat. There’s a daily limit on AI replies, shared with the quiz’s “Test your style”, and it’s higher if you’re logged in. It’s a friendly helper, not a counsellor: if you’re going through something tough, Lifeline is there 24/7 on 13 11 14.',
             ],
           },
         ],

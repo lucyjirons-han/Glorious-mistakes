@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { checkAllowance } from '@/lib/ai-allowance';
 import { bad, clip, fromThisSite, generateJson, rateLimiter, visitorAddress } from '@/lib/gemini';
 import { soundsLikeCrisis } from '@/lib/lesson-chat';
 import { isStyleId, QUIZ_STYLES, type QuizStyle } from '@/lib/quiz';
@@ -232,6 +233,9 @@ What I chose: ${picked.text}`;
     schema = OUTCOME_SCHEMA;
     parse = parseOutcome;
   }
+
+  const stopped = await checkAllowance(request, apiKey, 'style-test');
+  if (stopped) return stopped;
 
   const result = await generateJson({
     apiKey,

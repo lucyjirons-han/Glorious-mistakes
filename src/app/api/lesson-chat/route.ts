@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { checkAllowance } from '@/lib/ai-allowance';
 import { CATEGORIES, isCategoryId, LIMITS } from '@/lib/constants';
 import {
   categoryList,
@@ -124,6 +125,9 @@ export async function POST(request: Request) {
     console.error('[lesson-chat] GEMINI_API_KEY is not set');
     return bad('The lesson finder isn’t available right now.', 503);
   }
+
+  const stopped = await checkAllowance(request, apiKey, 'lesson-chat');
+  if (stopped) return stopped;
 
   // Gemini wants the conversation to start with the person, so add the "hello" they clicked.
   const contents = [

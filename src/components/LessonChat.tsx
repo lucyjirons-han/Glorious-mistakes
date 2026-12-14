@@ -1,6 +1,7 @@
 'use client';
 
 import { CircleAlert, Lightbulb, MessageCircleHeart, Phone, RotateCcw, Send, ShieldCheck, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Icon, IconBadge } from './Icon';
 import { getCategory, LIMITS } from '@/lib/constants';
@@ -14,6 +15,8 @@ import {
   type ChatReply,
   type LessonSuggestion,
 } from '@/lib/lesson-chat';
+import { loginHref } from '@/lib/login';
+import { accountHeaders } from '@/lib/supabase';
 import type { MistakeInput } from '@/lib/types';
 
 /** Changes the chat makes to the form, and the field to land on afterwards. */
@@ -38,6 +41,8 @@ export function LessonChat({ onApply }: { onApply: (prefill: FormPrefill) => voi
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** True when a guest has reached their daily limit, so logging in would help. */
+  const [offerLogin, setOfferLogin] = useState(false);
   const [suggestion, setSuggestion] = useState<LessonSuggestion | null>(null);
   const [nextStep, setNextStep] = useState('');
   // Whether the suggestions are already in the form (so the small step can be added on its own).
@@ -88,14 +93,16 @@ export function LessonChat({ onApply }: { onApply: (prefill: FormPrefill) => voi
   async function ask(chat: ChatMessage[], mode: ChatMode) {
     setBusy(true);
     setError('');
+    setOfferLogin(false);
     try {
       const res = await fetch('/api/lesson-chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await accountHeaders()) },
         body: JSON.stringify({ messages: chat, mode }),
       });
-      const data = (await res.json().catch(() => null)) as (ChatReply & { error?: string }) | null;
+      const data = (await res.json().catch(() => null)) as (ChatReply & { error?: string; limit?: string }) | null;
       if (!res.ok || !data?.reply) {
+        setOfferLogin(data?.limit === 'guest');
         throw new Error(data?.error || 'Something went wrong. Please try again.');
       }
       setMessages([...chat, { role: 'bot', text: data.reply }]);
@@ -124,6 +131,7 @@ export function LessonChat({ onApply }: { onApply: (prefill: FormPrefill) => voi
     const text = draft.trim();
     if (!text || busy) {
       if (!text) {
+        setOfferLogin(false);
         setError('Type a few words first. Even “I dunno” is a start.');
         inputRef.current?.focus();
       }
@@ -234,7 +242,15 @@ export function LessonChat({ onApply }: { onApply: (prefill: FormPrefill) => voi
   const errorNote = error ? (
     <p className="field__error" role="alert">
       <Icon icon={CircleAlert} size={16} className="field__error-icon" />
-      {error}
+      <span>
+        {error}
+        {offerLogin && (
+          <>
+            {' '}
+            <Link href={loginHref('/log')}>Log in</Link>
+          </>
+        )}
+      </span>
     </p>
   ) : null;
 

@@ -89,6 +89,22 @@ export async function ensureSignedIn(): Promise<SupabaseClient> {
   return supabase;
 }
 
+/**
+ * Headers that tell our own API routes who's logged in (for their daily AI limits). Empty for
+ * guests and anonymous visitors, without downloading the library when nobody could be logged in.
+ */
+export async function accountHeaders(): Promise<Record<string, string>> {
+  if (!mightHaveSession()) return {};
+  try {
+    const supabase = await loadSupabase();
+    const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
+    if (!data.session || data.session.user.is_anonymous) return {};
+    return { Authorization: `Bearer ${data.session.access_token}` };
+  } catch {
+    return {}; // They'll count as a guest.
+  }
+}
+
 let pendingUserId: Promise<string> | null = null;
 
 /**

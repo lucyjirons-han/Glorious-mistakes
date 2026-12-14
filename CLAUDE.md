@@ -64,6 +64,8 @@ in the code.
   text. It only fills the form. If what's sent or who it goes to changes, update the privacy
   policy and the FAQ's lesson finder answer. **Test your style** on quiz results
   (`src/app/api/style-test/route.ts`) follows the same rules; both share `src/lib/gemini.ts`.
+  Any new AI route must call `checkAllowance()` (`src/lib/ai-allowance.ts`) just before Gemini: it
+  applies the daily guest, logged-in and site-wide limits kept in Supabase's `ai_limits` table.
 - **Logging a mistake needs a Google login.** Anonymous visitors can still fill in `/log`:
   the form keeps a draft on the device, and submitting saves it as a pending entry, sends them
   to Google, and saves it when they're back logged in (within the hour; `src/lib/drafts.ts`).

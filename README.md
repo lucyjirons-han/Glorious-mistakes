@@ -210,8 +210,13 @@ Gemini API with the prompt and rules in that file; shared limits and the Lifelin
   server-only: never give it a `NEXT_PUBLIC_` prefix. `GEMINI_MODEL` picks another model (the default, Flash-Lite, is the quick one).
 - Chats aren't stored and message text is never logged. Clear signs of a crisis stop the chat
   before anything goes to Gemini, and Gemini is told to stop and point to Lifeline too.
-- Per-visitor rate limiting is in memory only, so set a quota or budget on the key in Google
-  AI Studio / Google Cloud.
+- **Daily limits** are shared with "Test your style" on quiz results: 10 requests for guests, 40
+  for people logged in and 300 for the whole site, starting again at midnight in Sydney. Change
+  them in Supabase's `ai_limits` table (no deploy needed). Counting is in the `use_ai_allowance`
+  function, called from [`src/lib/ai-allowance.ts`](src/lib/ai-allowance.ts). If it can't be
+  reached, the AI features pause rather than run uncounted.
+- A broken or slow reply can be retried, so one request can be more than one Gemini call. Set a
+  quota or spending cap on the key in Google AI Studio / Google Cloud as the final backstop.
 
 ## Spot illustrations
 
