@@ -114,6 +114,7 @@
 .style-test__scenario,
 .style-test__ideas,
 .style-test__tag,
+.poster-offer__test,
 ::selection {
   --c-text: var(--ink);
   --c-muted: var(--ink-muted);
@@ -3604,6 +3605,261 @@ h2.profile-card__name {
   gap: 24px 48px;
 }
 
+/* Poster pack (/posters): intro and buy box beside a fan of posters, then the full set. */
+.posters__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 72px);
+}
+
+.posters__fan {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  max-width: 520px;
+  width: 100%;
+  justify-self: center;
+}
+
+.posters__fan-item,
+.poster-grid__img,
+.poster-receipt__thumbs img {
+  display: block;
+  height: auto;
+  background: var(--white);
+  border: 1px solid rgb(27 31 75 / 0.1);
+  border-radius: 6px;
+  box-shadow: 0 14px 32px -16px rgb(27 31 75 / 0.35);
+}
+
+.posters__fan-item {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: 56%;
+  translate: -50% 0;
+}
+
+.posters__fan-item:nth-child(1) {
+  rotate: -9deg;
+  translate: -88% 6%;
+}
+
+.posters__fan-item:nth-child(2) {
+  z-index: 1;
+}
+
+.posters__fan-item:nth-child(3) {
+  rotate: 8deg;
+  translate: -12% 8%;
+}
+
+.poster-offer {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  max-width: 30rem;
+  padding: clamp(22px, 3vw, 30px);
+  background: var(--c-surface);
+  border: var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.poster-offer__price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.poster-offer__amount {
+  font-family: var(--font-display-stack);
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.poster-offer__unit {
+  color: var(--c-muted);
+  font-weight: 700;
+}
+
+.poster-offer__list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.poster-offer__list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.poster-offer__note {
+  color: var(--c-muted);
+  font-size: 0.9375rem;
+}
+
+/* Shown only while Stripe uses a sandbox key. */
+.poster-offer__test {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--blush);
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+}
+
+.poster-offer__test .icon {
+  margin-top: 2px;
+}
+
+.poster-buy:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .poster-buy .spin {
+    animation: poster-spin 0.9s linear infinite;
+  }
+
+  @keyframes poster-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+}
+
+.posters__section {
+  margin-top: clamp(56px, 9vw, 96px);
+}
+
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 40px);
+  max-width: 900px;
+  margin-top: 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.poster-grid__img {
+  width: 100%;
+}
+
+/* After paying: the download card. */
+.poster-receipt {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: clamp(28px, 5vw, 48px) clamp(20px, 5vw, 48px);
+  background: var(--c-surface);
+  border: var(--hairline);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.poster-receipt__thumbs {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.poster-receipt__thumbs img {
+  width: clamp(72px, 16vw, 104px);
+}
+
+.poster-receipt__thumbs img:nth-child(1) {
+  rotate: -7deg;
+  translate: 14px 6px;
+}
+
+.poster-receipt__thumbs img:nth-child(2) {
+  z-index: 1;
+}
+
+.poster-receipt__thumbs img:nth-child(3) {
+  rotate: 7deg;
+  translate: -14px 6px;
+}
+
+.poster-receipt__title {
+  font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+  letter-spacing: -0.03em;
+}
+
+.poster-receipt__lead {
+  max-width: 32rem;
+  color: var(--c-muted);
+  font-size: 1.125rem;
+}
+
+.poster-download__meta {
+  padding-left: 10px;
+  border-left: 1.5px solid currentColor;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.poster-receipt__error {
+  color: var(--c-danger);
+  font-weight: 700;
+}
+
+.poster-receipt__note {
+  max-width: 28rem;
+  color: var(--c-muted);
+  font-size: 0.9375rem;
+}
+
+.poster-receipt__back {
+  margin-top: 24px;
+  text-align: center;
+}
+
+/* Home page: the poster pack teaser. */
+.poster-teaser {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px clamp(24px, 5vw, 56px);
+  margin-bottom: clamp(48px, 8vw, 80px);
+}
+
+.poster-teaser__thumbs {
+  display: flex;
+}
+
+.poster-teaser__thumbs img {
+  width: clamp(64px, 9vw, 92px);
+  height: auto;
+  background: var(--white);
+  border: 1px solid rgb(27 31 75 / 0.1);
+  border-radius: 4px;
+  box-shadow: 0 10px 24px -14px rgb(27 31 75 / 0.4);
+}
+
+.poster-teaser__thumbs img + img {
+  margin-left: -22px;
+}
+
+.poster-teaser__thumbs img:nth-child(1) {
+  rotate: -6deg;
+}
+
+.poster-teaser__thumbs img:nth-child(2) {
+  z-index: 1;
+  translate: 0 -6px;
+}
+
+.poster-teaser__thumbs img:nth-child(3) {
+  rotate: 6deg;
+}
+
 /* 9. Cards --------------------------------------------------------------- */
 .card {
   position: relative;
@@ -5523,6 +5779,50 @@ fieldset.field > .field__label {
 
   .quiz-prompt {
     flex-direction: column;
+  }
+}
+
+/* Poster pack: the fan moves above the buy box, and the teaser stacks. */
+@media (max-width: 860px) {
+  .posters__hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .posters__fan {
+    order: -1;
+    max-width: 340px;
+    aspect-ratio: 5 / 4;
+  }
+
+  .poster-offer {
+    max-width: none;
+  }
+
+  .poster-teaser {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+
+@media (max-width: 600px) {
+  .poster-offer .poster-buy {
+    width: 100%;
+  }
+
+  .poster-download {
+    flex-wrap: wrap;
+    width: 100%;
+    white-space: normal;
+  }
+
+  .poster-download__meta {
+    flex-basis: 100%;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .poster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 const CONTACT_EMAIL = 'lucyjirons@gmail.com';
 
 /** Bump this whenever the policy changes. */
-const LAST_UPDATED = '4 December 2026';
+const LAST_UPDATED = '15 December 2026';
 
 export default function PrivacyPage() {
   return (
@@ -57,6 +57,20 @@ export default function PrivacyPage() {
           your profile. We never see your Google password.
         </p>
 
+        <h3>When you buy the poster pack</h3>
+        <p>
+          You pay on Stripe&rsquo;s checkout page, not ours. Stripe collects your email address,
+          name, card or other payment details and billing country to take the payment and send
+          your receipt. We never see your full card number.
+        </p>
+        <p>
+          We don&rsquo;t save anything about your purchase in our own database, and it isn&rsquo;t
+          linked to your Glorious Mistakes account. Stripe keeps the record of the payment, which we
+          can see in our Stripe account: your name, email address, the amount and the date. Your
+          download page&rsquo;s link includes an order reference that lets you download the posters
+          again, so keep it to yourself.
+        </p>
+
         <h3>What you choose to add</h3>
         <ul>
           <li>
@@ -98,6 +112,7 @@ export default function PrivacyPage() {
         <ul>
           <li>To run the site: save your entries, show the ones you share, count reactions and keep you logged in.</li>
           <li>To keep the community kind: we look at reported entries and profiles, and may hide or remove ones that break the <Link href="/guidelines">Community guidelines</Link>.</li>
+          <li>To sell the poster pack: take the payment (through Stripe), let you download it, and help if something goes wrong with your order.</li>
           <li>To send the newsletter, if you&rsquo;ve asked for it. Every issue will have a one-click unsubscribe link.</li>
           <li>To work out what&rsquo;s useful, using visit counts that don&rsquo;t identify anyone.</li>
         </ul>
@@ -118,6 +133,7 @@ export default function PrivacyPage() {
           <li><strong>Supabase</strong> stores the database (entries, reactions, accounts, profiles, newsletter sign-ups) and uploaded profile photos.</li>
           <li><strong>Vercel</strong> hosts the website.</li>
           <li><strong>Google</strong> handles logging in, and its Gemini AI service writes the lesson finder&rsquo;s replies and the &ldquo;Test your style&rdquo; scenarios.</li>
+          <li><strong>Stripe</strong> takes payments for the poster pack and emails receipts. It handles your payment details under its own privacy policy.</li>
           <li><strong>Umami</strong> counts page visits, without cookies or personal data.</li>
         </ul>
         <p>
@@ -135,6 +151,11 @@ export default function PrivacyPage() {
           everything in it in one go, use Delete your account at the bottom of{' '}
           <Link href="/settings">Settings</Link>. It&rsquo;s gone straight away, for good.
         </p>
+        <p>
+          Poster pack payment records are kept by Stripe, not in our database, so deleting your
+          account doesn&rsquo;t remove them. Payment records have to be kept for several years for
+          tax and financial reasons.
+        </p>
 
         <h2 id="cookies">Cookies and browser storage</h2>
         <p>
@@ -150,8 +171,8 @@ export default function PrivacyPage() {
         </ul>
         <p>
           Clearing your browsing data removes all of this. If you&rsquo;re logged in, your entries
-          are safe in your account. Google may set its own cookies while you log in; those are
-          covered by Google&rsquo;s privacy policy.
+          are safe in your account. Google may set its own cookies while you log in, and Stripe
+          may on its checkout page; those are covered by their own privacy policies.
         </p>
 
         <h2 id="your-rights">Your choices</h2>

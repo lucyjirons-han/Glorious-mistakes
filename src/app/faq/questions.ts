@@ -5,8 +5,8 @@ import { REACTIONS } from '@/lib/community';
  * The FAQ content. The page and its FAQPage structured data are both built from this list,
  * so they always match.
  *
- * Keep the answers true to how the app works right now. In particular, revisit the "free"
- * and "where are entries stored" answers when pricing arrives. Entries are in Supabase, tied
+ * Keep the answers true to how the app works right now. In particular, revisit the "free",
+ * "poster pack" and "where are entries stored" answers if pricing or what's for sale changes. Entries are in Supabase, tied
  * to the visitor's Google account: logging a mistake needs a login, while reading the feed and
  * reacting don't.
  *
@@ -62,7 +62,7 @@ export const FAQ_GROUPS: QuestionGroup[] = [
         answer: [
           {
             p: [
-              'Yes, completely free right now. Reading the feed, reacting and taking the ',
+              'Yes, the site is free. Reading the feed, reacting and taking the ',
               { href: '/quiz', text: 'mistake style quiz' },
               ' cost nothing and need no account. To ',
               { href: '/log', text: 'log a mistake' },
@@ -71,7 +71,37 @@ export const FAQ_GROUPS: QuestionGroup[] = [
           },
           {
             p: [
-              'That may change down the track as the site grows. If it does, we’ll update this answer.',
+              'The only thing we sell is the optional ',
+              { href: '/posters', text: 'poster pack' },
+              ', a set of printable posters for $4. Everything else stays free.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'poster-pack',
+        question: 'How does the poster pack work?',
+        answer: [
+          {
+            p: [
+              'The ',
+              { href: '/posters', text: 'poster pack' },
+              ' is six A4 posters about classic work stuff-ups, in one printable PDF. It’s $4 AUD, paid once. Print as many copies as you like for your home or workplace. Please don’t resell or share the file itself.',
+            ],
+          },
+          {
+            list: [
+              [
+                'You pay on Stripe’s secure checkout page by card or another payment method it offers. You don’t need an account with us, and we never see your card details.',
+              ],
+              [
+                'After paying, you land on a page with your download button. Bookmark it to download the posters again later. Stripe emails you a receipt.',
+              ],
+              [
+                'Download not working, or lost the link? Email us (the address is at the bottom of our ',
+                { href: '/privacy#contact', text: 'privacy policy' },
+                ') with the email address you paid with, and we’ll sort it out.',
+              ],
             ],
           },
         ],

@@ -12,6 +12,7 @@ import {
   WonkyLightbulb,
   type IllustrationProps,
 } from '@/components/illustrations';
+import { POSTER_PACK, posterImage } from '@/lib/posters';
 import { revealOffset } from '@/lib/reveal';
 
 // The title and share tags come from the layout's defaults; this adds the canonical link.
@@ -177,6 +178,24 @@ export default function HomePage() {
       {/* CTA */}
       <section className="section" aria-labelledby="cta-title">
         <div className="container" data-reveal data-reveal-stagger>
+          <div className="poster-teaser">
+            <div className="poster-teaser__thumbs" aria-hidden="true">
+              {['reply-all', 'on-mute', 'final-v3'].map((slug) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={slug} src={posterImage(slug)} alt="" width={560} height={792} loading="lazy" />
+              ))}
+            </div>
+            <div>
+              <h2 className="section__title">Stick a lesson on the wall</h2>
+              <p className="section__lead">
+                Six A4 posters for the classic work stuff-ups, from reply all to Final_v3. One PDF, $
+                {POSTER_PACK.priceAud}.
+              </p>
+            </div>
+            <Link href={POSTER_PACK.path} className="btn btn--secondary btn--lg">
+              See the poster pack
+            </Link>
+          </div>
           <div className="cta-band cta-band--art">
             <MicrowaveEgg className="cta-band__art" />
             <div className="cta-band__body">

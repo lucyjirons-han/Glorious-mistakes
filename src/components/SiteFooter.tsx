@@ -13,6 +13,9 @@ export function SiteFooter() {
               <Link href="/about">About</Link>
             </li>
             <li>
+              <Link href="/posters">Poster pack</Link>
+            </li>
+            <li>
               <Link href="/faq">FAQ</Link>
             </li>
             <li>
