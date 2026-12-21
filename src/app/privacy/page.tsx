@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 const CONTACT_EMAIL = 'lucyjirons@gmail.com';
 
 /** Bump this whenever the policy changes. */
-const LAST_UPDATED = '15 December 2026';
+const LAST_UPDATED = '21 December 2026';
 
 export default function PrivacyPage() {
   return (
@@ -101,6 +101,13 @@ export default function PrivacyPage() {
             don&rsquo;t store any of it, and it isn&rsquo;t linked to your account.
           </li>
           <li>
+            <strong>Rehearsals, if you&rsquo;re on Plus:</strong> the mistake you&rsquo;re
+            rehearsing, the scene you set and what you type are sent to Google&rsquo;s Gemini AI
+            service so it can play the other person and give feedback. We don&rsquo;t store the
+            conversation. We keep your plan, and a count of the rehearsals you start and the
+            replies in each, so we can keep to the monthly limits.
+          </li>
+          <li>
             <strong>How many times you use those AI features each day:</strong> just a count, so we
             can keep to a daily limit. If you&rsquo;re logged in, it&rsquo;s kept with your account.
             If not, it&rsquo;s kept with a scrambled version of your IP address that changes daily,
@@ -132,7 +139,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase</strong> stores the database (entries, reactions, accounts, profiles, newsletter sign-ups) and uploaded profile photos.</li>
           <li><strong>Vercel</strong> hosts the website.</li>
-          <li><strong>Google</strong> handles logging in, and its Gemini AI service writes the lesson finder&rsquo;s replies and the &ldquo;Test your style&rdquo; scenarios.</li>
+          <li><strong>Google</strong> handles logging in, and its Gemini AI service writes the lesson finder&rsquo;s replies, the &ldquo;Test your style&rdquo; scenarios and the other side of Plus rehearsals.</li>
           <li><strong>Stripe</strong> takes payments for the poster pack and emails receipts. It handles your payment details under its own privacy policy.</li>
           <li><strong>Umami</strong> counts page visits, without cookies or personal data.</li>
         </ul>

@@ -218,6 +218,29 @@ Gemini API with the prompt and rules in that file; shared limits and the Lifelin
 - A broken or slow reply can be retried, so one request can be more than one Gemini call. Set a
   quota or spending cap on the key in Google AI Studio / Google Cloud as the final backstop.
 
+## Plans and rehearsals (Plus)
+
+`/pricing` shows two plans: Free and Plus. Plus adds **rehearsals** (`/rehearse`,
+[`src/app/rehearse/RehearseView.tsx`](src/app/rehearse/RehearseView.tsx)): after logging a mistake,
+the person sets the scene (who they're talking to, how that person will take it, what they need to
+say) and Gemini plays the other person, then gives feedback. Owners reach it from "Rehearse the
+follow-up" on their mistake's page. Replies come from
+[`src/app/api/rehearse/route.ts`](src/app/api/rehearse/route.ts); conversations aren't stored.
+
+- **Who has Plus** is the `subscriptions` table (one row per Plus member; nobody can write it
+  through the API). Until Stripe is connected, admins give Plus out by hand: admin page, People tab,
+  Edit, Plan. `plan_for()` decides, and `ends_at` (empty for manual grants) is when it stops.
+- **Limits** are in `ai_limits`: `rehearsals_monthly` (20, topping up on the 1st in Sydney),
+  `replies_per_rehearsal` (20, then it's feedback time) and `rehearsal_site_daily` (400 replies
+  across the site). `start_rehearsal()` uses up a rehearsal; `use_rehearsal_reply()` counts each
+  reply, called from `checkRehearsalAllowance()` in
+  [`src/lib/ai-allowance.ts`](src/lib/ai-allowance.ts). Rehearsals don't use up the free daily AI goes.
+- The prices and numbers on `/pricing` are in [`src/lib/plans.ts`](src/lib/plans.ts); keep them in
+  step with `ai_limits`.
+- **Stripe, later:** a subscription checkout, a webhook that writes `subscriptions` (source
+  `stripe`, the Stripe ids and `ends_at`) and Stripe's Customer Portal for cancelling. Then swap
+  the Plus card's "Tell me when it opens" button (`src/components/PlusAction.tsx`) for checkout.
+
 ## Spot illustrations
 
 Hand-drawn illustrations live in [`src/components/illustrations`](src/components/illustrations),

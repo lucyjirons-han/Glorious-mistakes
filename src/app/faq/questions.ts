@@ -71,9 +71,11 @@ export const FAQ_GROUPS: QuestionGroup[] = [
           },
           {
             p: [
-              'The only thing we sell is the optional ',
+              'We sell the optional ',
               { href: '/posters', text: 'poster pack' },
-              ', a set of printable posters for $4. Everything else stays free.',
+              ', a set of printable posters for $4. ',
+              { href: '/pricing', text: 'Plus' },
+              ', a paid plan for rehearsing the awkward follow-up conversation with an AI, is coming soon. Everything that’s free today stays free.',
             ],
           },
         ],

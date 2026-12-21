@@ -81,6 +81,10 @@ export interface AdminResource {
 const categoryOptions = CATEGORIES.map((c) => ({ value: c.id, label: c.label }));
 const cringeOptions = CRINGE_LEVELS.map((c) => ({ value: String(c.level), label: `${c.level} · ${c.label}` }));
 const reactionOptions = REACTIONS.map((r) => ({ value: r.id, label: r.label }));
+const planOptions = [
+  { value: 'free', label: 'Free' },
+  { value: 'plus', label: 'Plus' },
+];
 const roleOptions = [
   { value: 'member', label: 'Member' },
   { value: 'admin', label: 'Admin' },
@@ -235,19 +239,28 @@ export const RESOURCES: AdminResource[] = [
         saveFunction: 'admin_set_role',
         notForSelf: 'You can’t change your own role, so there’s always an admin. Ask another admin to do it.',
       },
+      {
+        key: 'plan',
+        label: 'Plan',
+        type: 'select',
+        options: planOptions,
+        required: true,
+        saveFunction: 'admin_set_plan',
+      },
     ],
     columns: [
       { key: 'first_name', label: 'First name', filter: 'text' },
       { key: 'last_name', label: 'Last name', filter: 'text' },
       { key: 'email', label: 'Email', filter: 'text' },
       { key: 'role', label: 'Role', filter: 'select', options: roleOptions },
+      { key: 'plan', label: 'Plan', filter: 'select', options: planOptions },
       { key: 'entries', label: 'Entries', kind: 'number' },
       { key: 'created_at', label: 'Joined', kind: 'date', filter: 'date' },
       { key: 'last_sign_in_at', label: 'Last logged in', kind: 'date' },
       { key: 'id', label: 'User', kind: 'id' },
     ],
     searchable: ['first_name', 'last_name', 'email', 'id'],
-    note: 'Everyone who has logged in with Google. Admins can open this page and manage everything on it. Clearing a profile only removes the name; their account, role and entries stay.',
+    note: 'Everyone who has logged in with Google. Admins can open this page and manage everything on it. Plus is given out by hand here until payments are connected: set Plan to Plus or Free. Clearing a profile only removes the name; their account, role, plan and entries stay.',
     noAdd: true,
     deleteWords: { button: 'Clear name', confirm: 'Clear their name?', yes: 'Yes, clear it', done: 'Cleared their name.' },
   },

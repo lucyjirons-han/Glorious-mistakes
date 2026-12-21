@@ -62,3 +62,50 @@ export async function checkAllowance(request: Request, secret: string, tag: stri
   console.error(`[${tag}] couldn't check the daily limit:`, result.error?.code, result.error?.message);
   return bad('Our AI helper isn’t available right now. Please try again soon.', 503);
 }
+
+const REHEARSAL_MESSAGES = {
+  free: 'Rehearsals are part of Plus. Your plan doesn’t include them right now.',
+  missing: 'That rehearsal has finished. Start a new one to keep practising.',
+  done: 'That’s all the replies for this rehearsal. Time for your feedback!',
+  site: 'Our AI helper has had a huge day and clocked off. Please try again tomorrow.',
+} as const;
+
+/** Which rehearsal limit was reached, sent to the page so it can move on to the feedback. */
+export type RehearsalLimit = keyof typeof REHEARSAL_MESSAGES;
+
+/**
+ * Counts one AI reply in a Plus rehearsal (or its closing feedback), in Supabase's
+ * `use_rehearsal_reply`. Rehearsals have their own limits (per month, per rehearsal and a
+ * site-wide daily total), so they don't use up anyone's free AI goes. Returns null when it can go
+ * ahead, or the response to send instead. Call it just before asking Gemini.
+ */
+export async function checkRehearsalAllowance(
+  request: Request,
+  rehearsalId: string,
+  kind: 'reply' | 'feedback',
+  tag: string,
+): Promise<NextResponse | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const authorization = request.headers.get('authorization');
+  if (!url || !key || !authorization) return NextResponse.json({ error: REHEARSAL_MESSAGES.free, limit: 'free' }, { status: 403 });
+
+  const result = await createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: authorization } },
+  })
+    .rpc('use_rehearsal_reply', { rehearsal: rehearsalId, kind })
+    .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+
+  if (result.data === 'ok') return null;
+  if (typeof result.data === 'string' && result.data in REHEARSAL_MESSAGES) {
+    const limit = result.data as RehearsalLimit;
+    return NextResponse.json(
+      { error: REHEARSAL_MESSAGES[limit], limit },
+      { status: limit === 'free' ? 403 : limit === 'missing' ? 404 : 429 },
+    );
+  }
+  if (result.status === 401) return NextResponse.json({ error: REHEARSAL_MESSAGES.free, limit: 'free' }, { status: 403 });
+  console.error(`[${tag}] couldn't check the rehearsal limit:`, result.error?.code, result.error?.message);
+  return bad('Our AI helper isn’t available right now. Please try again soon.', 503);
+}

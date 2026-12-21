@@ -10,6 +10,7 @@ import {
   Lock,
   MapPinOff,
   Pencil,
+  Theater,
   Trash2,
   VenetianMask,
 } from 'lucide-react';
@@ -310,6 +311,9 @@ function AuthorControls({ mistake, onDeleted }: { mistake: Mistake; onDeleted: (
           className="btn btn--ghost btn--sm"
         >
           <Icon icon={Pencil} size={16} /> Edit
+        </Link>
+        <Link href={`/rehearse?mistake=${encodeURIComponent(mistake.id)}`} className="btn btn--ghost btn--sm">
+          <Icon icon={Theater} size={16} /> Rehearse the follow-up
         </Link>
         <button
           type="button"

@@ -66,6 +66,12 @@ in the code.
   (`src/app/api/style-test/route.ts`) follows the same rules; both share `src/lib/gemini.ts`.
   Any new AI route must call `checkAllowance()` (`src/lib/ai-allowance.ts`) just before Gemini: it
   applies the daily guest, logged-in and site-wide limits kept in Supabase's `ai_limits` table.
+  The one exception is Plus rehearsals (`src/app/api/rehearse/route.ts`), which call
+  `checkRehearsalAllowance()` instead so they have their own monthly limits.
+- **Plans:** Free and Plus (see the README). Plus lives in `subscriptions`, which nobody can write
+  through the API: admins set it with `admin_set_plan` (People tab), and Stripe's webhook will
+  later. Check someone's plan on the server (`plan_for()` in SQL), never trust the page. Prices and
+  caps shown on `/pricing` come from `src/lib/plans.ts` and must match `ai_limits`.
 - **Logging a mistake needs a Google login.** Anonymous visitors can still fill in `/log`:
   the form keeps a draft on the device, and submitting saves it as a pending entry, sends them
   to Google, and saves it when they're back logged in (within the hour; `src/lib/drafts.ts`).

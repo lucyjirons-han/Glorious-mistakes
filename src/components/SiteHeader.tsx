@@ -11,11 +11,11 @@ import { Icon } from './Icon';
 import { ThemeToggle } from './ThemeToggle';
 
 const NAV_LINKS = [
-  { href: '/', label: 'Home' },
   { href: '/feed', label: 'Public feed' },
   { href: '/learn', label: 'Learn' },
   { href: '/quiz', label: 'Quiz' },
   { href: '/about', label: 'About' },
+  { href: '/pricing', label: 'Pricing' },
 ];
 
 export function SiteHeader({
@@ -46,7 +46,7 @@ export function SiteHeader({
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const isActive = (href: string) => pathname.startsWith(href);
 
   return (
     <header className="site-header">

@@ -2,16 +2,15 @@ import type { Metadata } from 'next';
 import { Check, Clock, MessagesSquare, NotebookPen, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Icon, IconBadge } from '@/components/Icon';
+import { PlusAction } from '@/components/PlusAction';
 import { FREE_AI_REPLIES_PER_DAY, PLUS } from '@/lib/plans';
 import { pageMetadata } from '@/lib/site';
 
-// Plus isn't built yet, so the page stays out of search (and the sitemap and footer) until it is.
 export const metadata: Metadata = pageMetadata({
   title: 'Pricing',
   description:
     'Logging mistakes is free, with AI help to draft them. Plus lets you rehearse the awkward follow-up conversation with an AI playing your boss, client or colleague.',
   path: '/pricing',
-  noindex: true,
 });
 
 const FREE_FEATURES = [
@@ -112,9 +111,7 @@ export default function PricingPage() {
               </li>
             ))}
           </ul>
-          <a href="#newsletter" className="btn btn--accent btn--lg plan__action">
-            Tell me when it opens
-          </a>
+          <PlusAction />
         </li>
       </ul>
 

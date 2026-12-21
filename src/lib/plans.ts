@@ -1,7 +1,7 @@
 /**
- * The two plans shown on /pricing. Plus (rehearsals) isn't built yet: the page says it's coming
- * soon and there's no checkout. When it's built, the server limits should read from here (or the
- * `ai_limits` table should match these), so the page never promises more than the code allows.
+ * The two plans shown on /pricing. Plus can't be bought yet: admins give it out from the admin
+ * page's People tab. The real limits are in Supabase's `ai_limits` table (rehearsals_monthly,
+ * replies_per_rehearsal), so keep these numbers in step with it.
  */
 
 /** AI replies a day for the lesson finder and "Test your style", for anyone logged in.
