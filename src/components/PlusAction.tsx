@@ -9,28 +9,38 @@ import { loadSupabase } from '@/lib/supabase';
 import { Icon } from './Icon';
 
 /**
- * The Plus card's button on /pricing. Plus can't be bought yet (admins give it out on the admin
- * page), so everyone else is pointed to the newsletter; people who have it go to rehearsals.
+ * The logged-in visitor's plan: null while loading, for guests, or if it couldn't be checked.
+ * Only for showing the right button; the server checks the plan again before any rehearsal.
  */
-export function PlusAction() {
+export function usePlan(): RehearsalStatus['plan'] | null {
   const { user, ready } = useAuth();
-  const [plus, setPlus] = useState(false);
+  const [plan, setPlan] = useState<RehearsalStatus['plan'] | null>(null);
 
   useEffect(() => {
     if (!ready || !user) {
-      setPlus(false);
+      setPlan(null);
       return;
     }
     let live = true;
     void (async () => {
       const supabase = await loadSupabase();
       const { data } = (await supabase?.rpc('my_rehearsal_status')) ?? { data: null };
-      if (live) setPlus((data as RehearsalStatus | null)?.plan === 'plus');
+      if (live) setPlan((data as RehearsalStatus | null)?.plan ?? null);
     })().catch(() => undefined);
     return () => {
       live = false;
     };
   }, [ready, user]);
+
+  return plan;
+}
+
+/**
+ * The Plus card's button on /pricing. Plus can't be bought yet (admins give it out on the admin
+ * page), so everyone else is pointed to the newsletter; people who have it go to rehearsals.
+ */
+export function PlusAction() {
+  const plus = usePlan() === 'plus';
 
   if (plus) {
     return (

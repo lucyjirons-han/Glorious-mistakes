@@ -1,11 +1,12 @@
 'use client';
 
-import { CircleAlert, CircleHelp, Eye, Lightbulb, Link2, PartyPopper } from 'lucide-react';
+import { CircleAlert, CircleHelp, Eye, Lightbulb, Link2, PartyPopper, Theater } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { LessonChat, type FormPrefill } from '@/components/LessonChat';
+import { usePlan } from '@/components/PlusAction';
 import { Icon, IconBadge } from '@/components/Icon';
 import { mistakeHref } from '@/components/MistakeCard';
 import { MistakeForm } from '@/components/MistakeForm';
@@ -196,6 +197,8 @@ function Celebration({
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const toast = useToast();
+  const { user } = useAuth();
+  const plan = usePlan();
   useEffect(() => {
     window.scrollTo({ top: 0 });
     headingRef.current?.focus({ preventScroll: true });
@@ -252,6 +255,30 @@ function Celebration({
           My mistakes
         </Link>
       </div>
+      {user && plan && (
+        <aside className="celebration__rehearse" aria-labelledby="celebration-rehearse-title">
+          <IconBadge icon={Theater} tone="lilac" size="lg" />
+          <div>
+            <h2 id="celebration-rehearse-title" className="celebration__rehearse-title">
+              Got an awkward conversation to have about it?
+            </h2>
+            <p>
+              {plan === 'plus'
+                ? 'Practise it first, with an AI playing your boss, client or colleague.'
+                : 'With Plus, you can practise it first, with an AI playing your boss, client or colleague.'}
+            </p>
+          </div>
+          {plan === 'plus' ? (
+            <Link href={`/rehearse?mistake=${encodeURIComponent(mistake.id)}`} className="btn btn--secondary">
+              Rehearse it
+            </Link>
+          ) : (
+            <Link href="/pricing" className="btn btn--secondary">
+              See Plus
+            </Link>
+          )}
+        </aside>
+      )}
     </section>
   );
 }

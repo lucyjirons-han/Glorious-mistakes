@@ -4148,6 +4148,60 @@ h2.profile-card__name {
   outline-offset: 4px;
 }
 
+.rehearse__transcript {
+  display: grid;
+  gap: 10px;
+}
+
+.rehearse__transcript h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.2rem;
+}
+
+/* The whole conversation, without the live chat's scroll box. */
+.rehearse__transcript-log {
+  max-height: none;
+  overflow: visible;
+}
+
+.rehearse__speaker {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+/* After logging: a nudge to rehearse the follow-up (or see Plus). */
+.celebration__rehearse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 18px;
+  max-width: 40rem;
+  margin-top: 12px;
+  padding: 18px 22px;
+  background: var(--c-neutral);
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.celebration__rehearse > div {
+  flex: 1 1 16rem;
+}
+
+.celebration__rehearse-title {
+  font-size: 1.15rem;
+}
+
+.celebration__rehearse p {
+  margin-top: 4px;
+  color: var(--c-muted);
+}
+
 /* 9. Cards --------------------------------------------------------------- */
 .card {
   position: relative;

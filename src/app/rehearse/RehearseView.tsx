@@ -495,6 +495,24 @@ function Rehearsal({
               <p>&ldquo;{feedback.strongerLine}&rdquo;</p>
             </div>
           )}
+          {messages.length > 0 && (
+            <div className="rehearse__transcript">
+              <h3>
+                <IconBadge icon={MessagesSquare} tone="lilac" size="sm" /> Your conversation
+              </h3>
+              <ol className="lesson-chat__log rehearse__transcript-log" aria-label={`Your conversation with ${them.toLowerCase()}`}>
+                {messages.map((m, i) => (
+                  <li key={i} className={`lesson-chat__msg lesson-chat__msg--${m.role}`}>
+                    <span className="rehearse__speaker">
+                      {m.role === 'user' ? 'You' : them}
+                      <span className="sr-only">:</span>
+                    </span>
+                    {m.text}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           <div className="btn-row">
             <button type="button" className="btn btn--primary" onClick={again}>
               <Icon icon={RotateCcw} size={18} /> Rehearse again
