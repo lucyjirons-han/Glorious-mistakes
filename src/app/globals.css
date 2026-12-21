@@ -115,6 +115,8 @@
 .style-test__ideas,
 .style-test__tag,
 .poster-offer__test,
+.plan--plus,
+.rehearsal-steps__item,
 ::selection {
   --c-text: var(--ink);
   --c-muted: var(--ink-muted);
@@ -3858,6 +3860,160 @@ h2.profile-card__name {
 
 .poster-teaser__thumbs img:nth-child(3) {
   rotate: 6deg;
+}
+
+/* Pricing (/pricing): two plan cards, then how rehearsals work. */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 28px);
+  max-width: 920px;
+  padding: 0;
+  list-style: none;
+}
+
+.plan {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  align-content: start;
+  gap: 16px;
+  padding: clamp(22px, 3vw, 32px);
+  background: var(--c-surface);
+  border: var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.plan--plus {
+  background: var(--lilac);
+  border-color: transparent;
+}
+
+.plan__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plan__name {
+  font-size: 1.6rem;
+}
+
+.plan__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: var(--white);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.plan__price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.plan__amount {
+  font-family: var(--font-display-stack);
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.plan__unit,
+.plan__summary {
+  color: var(--c-muted);
+}
+
+.plan__unit {
+  font-weight: 700;
+}
+
+.plan__features {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.plan__features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.plan__features .icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.plan__action {
+  justify-self: start;
+}
+
+.pricing__section {
+  margin-top: clamp(56px, 9vw, 96px);
+}
+
+.rehearsal-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.rehearsal-steps__item {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 22px;
+  background: var(--sky);
+  border-radius: var(--radius-lg);
+}
+
+.rehearsal-steps__item:nth-child(2) {
+  background: var(--sage);
+}
+
+.rehearsal-steps__item:nth-child(3) {
+  background: var(--sun);
+}
+
+.rehearsal-steps__title {
+  margin-bottom: 6px;
+  font-size: 1.2rem;
+}
+
+.pricing__examples {
+  display: grid;
+  gap: 12px;
+  max-width: 44rem;
+  margin-top: 24px;
+  padding-left: 1.2em;
+  font-size: 1.125rem;
+}
+
+.pricing__limits {
+  display: grid;
+  gap: 14px;
+  max-width: 44rem;
+  margin-top: 18px;
+  color: var(--c-muted);
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 760px) {
+  .plans,
+  .rehearsal-steps {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* 9. Cards --------------------------------------------------------------- */
