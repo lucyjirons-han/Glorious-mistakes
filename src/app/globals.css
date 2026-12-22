@@ -4195,6 +4195,8 @@ h2.profile-card__name {
 
 .celebration__rehearse-title {
   font-size: 1.15rem;
+  /* Fill the lines rather than balancing them, but without leaving one word on its own. */
+  text-wrap: pretty;
 }
 
 .celebration__rehearse p {
