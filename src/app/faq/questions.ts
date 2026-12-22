@@ -130,7 +130,9 @@ export const FAQ_GROUPS: QuestionGroup[] = [
                 ' and choose Manage or cancel Plus.',
               ],
               [
-                'If you cancel, you keep Plus until the end of the month or year you’ve paid for, then you’re back on Free. Your mistakes stay exactly where they are.',
+                'If you cancel, you keep Plus until the end of the month or year you’ve paid for, then you’re back on Free. Your mistakes stay exactly where they are. Refunds and the rest are in our ',
+                { href: '/terms#refunds', text: 'terms' },
+                '.',
               ],
             ],
           },

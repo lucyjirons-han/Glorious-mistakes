@@ -109,6 +109,11 @@ export async function createPlusCheckout(account: Account, interval: PlusInterva
     client_reference_id: account.id,
     metadata: { product: PRODUCT_TAG, user_id: account.id },
     subscription_data: { metadata: { product: PRODUCT_TAG, user_id: account.id } },
+    custom_text: {
+      submit: {
+        message: `Plus renews automatically until you cancel in Settings. By subscribing, you agree to our [terms](${origin}/terms).`,
+      },
+    },
     success_url: `${origin}/plus/welcome?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/pricing`,
   });

@@ -184,7 +184,8 @@ export function PlusAction({ checkoutReady, testMode }: { checkoutReady: boolean
       )}
       <p className="plan__fine-print">
         {user ? 'Secure checkout with Stripe.' : 'You’ll log in with Google first.'} Cancel any time in Settings,
-        and you keep Plus until the end of what you&rsquo;ve paid for.
+        and you keep Plus until the end of what you&rsquo;ve paid for. See the{' '}
+        <Link href="/terms#plus">terms</Link>.
       </p>
     </div>
   );
