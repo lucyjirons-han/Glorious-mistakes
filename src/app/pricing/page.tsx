@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { Icon, IconBadge } from '@/components/Icon';
 import { PlusAction } from '@/components/PlusAction';
 import { FREE_AI_REPLIES_PER_DAY, PLUS } from '@/lib/plans';
+import { plusCheckoutConfigured } from '@/lib/plus-server';
+import { stripeTestMode } from '@/lib/stripe-server';
 import { pageMetadata } from '@/lib/site';
 
 export const metadata: Metadata = pageMetadata({
@@ -52,6 +54,7 @@ const EXAMPLES = [
 ];
 
 export default function PricingPage() {
+  const checkoutReady = plusCheckoutConfigured();
   return (
     <div className="container page pricing">
       <header className="page-header">
@@ -91,10 +94,12 @@ export default function PricingPage() {
             <h2 id="plan-plus" className="plan__name">
               {PLUS.name}
             </h2>
-            <span className="plan__badge">
-              <Icon icon={Clock} size={16} />
-              Coming soon
-            </span>
+            {!checkoutReady && (
+              <span className="plan__badge">
+                <Icon icon={Clock} size={16} />
+                Coming soon
+              </span>
+            )}
           </div>
           <p className="plan__price">
             <span className="plan__amount">${PLUS.monthlyAud}</span>
@@ -111,7 +116,7 @@ export default function PricingPage() {
               </li>
             ))}
           </ul>
-          <PlusAction />
+          <PlusAction checkoutReady={checkoutReady} testMode={stripeTestMode()} />
         </li>
       </ul>
 

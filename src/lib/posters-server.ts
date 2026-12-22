@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
-import Stripe from 'stripe';
+import { getStripe } from './stripe-server';
+
+export { stripeTestMode } from './stripe-server';
 
 /**
  * Server-only code for selling the poster pack. Never import this from a client component: it
@@ -7,8 +9,8 @@ import Stripe from 'stripe';
  *
  * - STRIPE_SECRET_KEY: Stripe → Developers → API keys (sk_test_… while testing, sk_live_… live).
  * - STRIPE_POSTER_PRICE_ID: the pack's $4 price (price_…). Test and live prices differ.
- * - SUPABASE_SERVICE_ROLE_KEY: only used here, to make a short-lived link to the PDF in the
- *   private `poster-pack` bucket after Stripe says the order is paid.
+ * - SUPABASE_SERVICE_ROLE_KEY: used here to make a short-lived link to the PDF in the private
+ *   `poster-pack` bucket after Stripe says the order is paid (and by ./plus-server.ts).
  *
  * Stripe keeps the buyer's email and the payment, so the site stores nothing about purchases:
  * the Checkout Session id in the thank-you link is the buyer's proof of payment.
@@ -21,23 +23,6 @@ const FILE = 'Glorious Mistakes poster pack.pdf';
 const DOWNLOAD_NAME = 'Glorious Mistakes poster pack.pdf';
 /** How long the link to the PDF works for, in seconds. The download starts straight away. */
 const LINK_SECONDS = 60;
-
-let stripe: Stripe | null = null;
-
-function getStripe(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) return null;
-  stripe ??= new Stripe(key);
-  return stripe;
-}
-
-/**
- * True while the site uses a Stripe sandbox key, so the poster page can say payments aren't
- * real yet. Swapping in the sk_live_ key and redeploying makes the note disappear.
- */
-export function stripeTestMode(): boolean {
-  return process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_') ?? false;
-}
 
 /** True when checkout can work: the Stripe key and the price are both set. */
 export function checkoutConfigured(): boolean {

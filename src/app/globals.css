@@ -1784,6 +1784,31 @@ textarea {
   color: var(--c-muted);
 }
 
+.settings-plan {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: var(--hairline);
+  scroll-margin-top: 100px;
+}
+
+.settings-plan p {
+  margin: 0;
+  color: var(--c-muted);
+}
+
+.settings-plan__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.settings-plan__hint {
+  font-size: 0.9375rem;
+}
+
 .settings-delete {
   display: grid;
   gap: 16px;
@@ -4028,6 +4053,18 @@ h2.profile-card__name {
   align-items: center;
   gap: 8px;
   font-weight: 700;
+}
+
+.plan__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.plan__fine-print {
+  color: var(--c-muted);
+  font-size: 0.9375rem;
 }
 
 /* Rehearsals (/rehearse, Plus). The chat reuses the lesson finder's styles. */

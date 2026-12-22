@@ -75,6 +75,12 @@ export interface RehearsalStatus {
   used?: number;
   monthly?: number;
   replies?: number;
+  /** How they got Plus: from an admin ('manual') or by paying ('stripe'). Null if never. */
+  source?: 'manual' | 'stripe' | null;
+  /** When Plus ends (or ended); null while it renews or for an admin's grant. */
+  endsAt?: string | null;
+  /** True once they've paid through Stripe, so they have invoices and a billing page. */
+  billing?: boolean;
 }
 
 export function isPartnerId(value: unknown): value is PartnerId {

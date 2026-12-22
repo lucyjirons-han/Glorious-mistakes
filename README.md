@@ -237,9 +237,22 @@ follow-up" on their mistake's page. Replies come from
   [`src/lib/ai-allowance.ts`](src/lib/ai-allowance.ts). Rehearsals don't use up the free daily AI goes.
 - The prices and numbers on `/pricing` are in [`src/lib/plans.ts`](src/lib/plans.ts); keep them in
   step with `ai_limits`.
-- **Stripe, later:** a subscription checkout, a webhook that writes `subscriptions` (source
-  `stripe`, the Stripe ids and `ends_at`) and Stripe's Customer Portal for cancelling. Then swap
-  the Plus card's "Tell me when it opens" button (`src/components/PlusAction.tsx`) for checkout.
+- **Paying through Stripe** ([`src/lib/plus-server.ts`](src/lib/plus-server.ts)): the Plus card's
+  buttons open a subscription Checkout (`/api/plus/checkout`), people land on `/plus/welcome`, and
+  "Manage or cancel" in Settings opens Stripe's Customer Portal (`/api/plus/portal`). Stripe's
+  webhook (`/api/plus/webhook`) records every change through `stripe_set_subscription()`, which
+  only the service role can call. Cancelling keeps Plus until the end of the paid period
+  (`ends_at`), then `plan_for()` says Free. Until all of `STRIPE_PLUS_MONTHLY_PRICE_ID`,
+  `STRIPE_PLUS_YEARLY_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` are set,
+  the card says "Coming soon" instead.
+- Admins can still give Plus by hand, but can't take it from someone paying through Stripe (cancel
+  it in Stripe instead), and `delete_my_account()` refuses while a subscription is still renewing.
+- **Stripe setup:** a "Glorious Mistakes Plus" product with a monthly and a yearly price; the
+  Customer Portal turned on (Settings → Billing → Customer portal) with cancelling at the end of
+  the period, switching between the two prices and updating payment methods; and a webhook to
+  `https://<site>/api/plus/webhook` for `checkout.session.completed` and
+  `customer.subscription.created/updated/deleted/paused/resumed`. Sandbox and live each need
+  their own product, prices and webhook.
 
 ## Spot illustrations
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EmptyState } from '@/components/EmptyState';
+import { PlanSettings } from '@/components/PlusAction';
 import { Icon } from '@/components/Icon';
 import { useToast } from '@/components/Toast';
 import { PROFILE_LIMITS, useAuth } from '@/lib/auth';
@@ -52,7 +53,7 @@ export function SettingsView() {
     <header className="page-header">
       <p className="eyebrow">Your account</p>
       <h1 className="page-header__title">Settings</h1>
-      <p className="page-header__lead">Your name, email address and newsletter, all in one place. You can delete your account here too.</p>
+      <p className="page-header__lead">Your name, email address, newsletter and plan, all in one place. You can delete your account here too.</p>
     </header>
   );
 
@@ -344,6 +345,8 @@ function SettingsForm() {
         </div>
       </form>
 
+      <PlanSettings />
+
       <section className="settings-account" aria-label="Log out">
         <p>Logging out keeps your mistakes safe in your account. Log back in any time to see them.</p>
         <button
@@ -419,7 +422,9 @@ function DeleteAccount() {
       setError(
         rpcError.code === 'P0001'
           ? 'You’re the only admin, so make someone else an admin before deleting your account.'
-          : 'We couldn’t delete your account just now. Please try again later.',
+          : rpcError.code === 'P0003'
+            ? 'You’re still paying for Plus, so cancel it first (under Your plan, above). Then you can delete your account.'
+            : 'We couldn’t delete your account just now. Please try again later.',
       );
       input.current?.focus();
       return;

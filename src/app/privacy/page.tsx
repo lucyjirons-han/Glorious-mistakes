@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 const CONTACT_EMAIL = 'lucyjirons@gmail.com';
 
 /** Bump this whenever the policy changes. */
-const LAST_UPDATED = '21 December 2026';
+const LAST_UPDATED = '22 December 2026';
 
 export default function PrivacyPage() {
   return (
@@ -71,6 +71,16 @@ export default function PrivacyPage() {
           again, so keep it to yourself.
         </p>
 
+        <h3>When you subscribe to Plus</h3>
+        <p>
+          You pay on Stripe&rsquo;s checkout page too, and Stripe collects the same details to take
+          each payment and send your receipts. This time it is linked to your account: we keep the
+          Stripe customer and subscription references and the date your Plus ends (if you&rsquo;ve
+          cancelled), so we know you&rsquo;re on Plus. We can see your subscription and its
+          payments in our Stripe account. You can cancel, change your card or get invoices through
+          Stripe from <Link href="/settings#plan">Settings</Link>.
+        </p>
+
         <h3>What you choose to add</h3>
         <ul>
           <li>
@@ -120,6 +130,7 @@ export default function PrivacyPage() {
           <li>To run the site: save your entries, show the ones you share, count reactions and keep you logged in.</li>
           <li>To keep the community kind: we look at reported entries and profiles, and may hide or remove ones that break the <Link href="/guidelines">Community guidelines</Link>.</li>
           <li>To sell the poster pack: take the payment (through Stripe), let you download it, and help if something goes wrong with your order.</li>
+          <li>To run Plus: take the payments (through Stripe), give you rehearsals while you&rsquo;re subscribed, and help with billing questions.</li>
           <li>To send the newsletter, if you&rsquo;ve asked for it. Every issue will have a one-click unsubscribe link.</li>
           <li>To work out what&rsquo;s useful, using visit counts that don&rsquo;t identify anyone.</li>
         </ul>
@@ -140,7 +151,7 @@ export default function PrivacyPage() {
           <li><strong>Supabase</strong> stores the database (entries, reactions, accounts, profiles, newsletter sign-ups) and uploaded profile photos.</li>
           <li><strong>Vercel</strong> hosts the website.</li>
           <li><strong>Google</strong> handles logging in, and its Gemini AI service writes the lesson finder&rsquo;s replies, the &ldquo;Test your style&rdquo; scenarios and the other side of Plus rehearsals.</li>
-          <li><strong>Stripe</strong> takes payments for the poster pack and emails receipts. It handles your payment details under its own privacy policy.</li>
+          <li><strong>Stripe</strong> takes payments for the poster pack and Plus and emails receipts. It handles your payment details under its own privacy policy.</li>
           <li><strong>Umami</strong> counts page visits, without cookies or personal data.</li>
         </ul>
         <p>
@@ -159,9 +170,9 @@ export default function PrivacyPage() {
           <Link href="/settings">Settings</Link>. It&rsquo;s gone straight away, for good.
         </p>
         <p>
-          Poster pack payment records are kept by Stripe, not in our database, so deleting your
-          account doesn&rsquo;t remove them. Payment records have to be kept for several years for
-          tax and financial reasons.
+          Poster pack and Plus payment records are kept by Stripe, so deleting your account
+          doesn&rsquo;t remove them. Payment records have to be kept for several years for tax and
+          financial reasons. If you pay for Plus, cancel it before deleting your account.
         </p>
 
         <h2 id="cookies">Cookies and browser storage</h2>

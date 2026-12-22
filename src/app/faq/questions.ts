@@ -1,5 +1,6 @@
 import { CRINGE_LEVELS } from '@/lib/constants';
 import { REACTIONS } from '@/lib/community';
+import { PLUS } from '@/lib/plans';
 
 /**
  * The FAQ content. The page and its FAQPage structured data are both built from this list,
@@ -75,7 +76,7 @@ export const FAQ_GROUPS: QuestionGroup[] = [
               { href: '/posters', text: 'poster pack' },
               ', a set of printable posters for $4. ',
               { href: '/pricing', text: 'Plus' },
-              ', a paid plan for rehearsing the awkward follow-up conversation with an AI, is coming soon. Everything that’s free today stays free.',
+              `, the optional paid plan for rehearsing the awkward follow-up conversation with an AI, is $${PLUS.monthlyAud} AUD a month or $${PLUS.yearlyAud} a year. Everything else stays free.`,
             ],
           },
         ],
@@ -103,6 +104,33 @@ export const FAQ_GROUPS: QuestionGroup[] = [
                 'Download not working, or lost the link? Email us (the address is at the bottom of our ',
                 { href: '/privacy#contact', text: 'privacy policy' },
                 ') with the email address you paid with, and we’ll sort it out.',
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        id: 'plus',
+        question: 'How does Plus work, and how do I cancel?',
+        answer: [
+          {
+            p: [
+              { href: '/pricing', text: 'Plus' },
+              ` adds rehearsals: after logging a mistake, you practise the follow-up conversation with an AI playing your boss, client or colleague, then get feedback. It’s $${PLUS.monthlyAud} AUD a month or $${PLUS.yearlyAud} a year, with ${PLUS.rehearsalsPerMonth} rehearsals a month.`,
+            ],
+          },
+          {
+            list: [
+              [
+                'You log in with Google, then pay on Stripe’s secure checkout page. We never see your card details, and Stripe emails your receipts.',
+              ],
+              [
+                'It renews automatically. To cancel, switch between monthly and yearly or change your card, go to Your plan in ',
+                { href: '/settings#plan', text: 'Settings' },
+                ' and choose Manage or cancel Plus.',
+              ],
+              [
+                'If you cancel, you keep Plus until the end of the month or year you’ve paid for, then you’re back on Free. Your mistakes stay exactly where they are.',
               ],
             ],
           },
@@ -345,6 +373,11 @@ export const FAQ_GROUPS: QuestionGroup[] = [
               'Yes, whenever you like. Go to ',
               { href: '/settings', text: 'Settings' },
               ' and choose Delete your account at the bottom. It deletes everything in one go: all your mistakes (private and shared), your profile and photo, your reactions, your quiz results and your newsletter sign-up.',
+            ],
+          },
+          {
+            p: [
+              'If you pay for Plus, cancel it first (under Your plan in Settings), so you’re not charged again. You can delete your account straight after.',
             ],
           },
           {
